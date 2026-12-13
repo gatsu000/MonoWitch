@@ -7,7 +7,7 @@ Builds and installs (user level, ~/.local/share):
   icons/MonoWitch                    Pixora pixel icons (colored), Tela-circle-dark fallback
   wallpapers/MonoWitch               grayscale pixel-art wallpaper
   konsole/MonoWitch.*                terminal scheme + profile
-  plasma/plasmoids/org.monowitch.desktop.*     glass desktop cards (calendar, clock, weather, media, cover)
+  plasma/plasmoids/org.monowitch.desktop.*     glass desktop cards and top-bar workspace switcher
   plasma/look-and-feel/org.monowitch.desktop   global theme (layout, splash)
   color-schemes/MonoWitch.colors
 """
@@ -120,16 +120,18 @@ def build_desktoptheme():
     root = SHARE / "plasma/desktoptheme/MonoWitch"
     shutil.rmtree(root, ignore_errors=True)
     write(root / "metadata.json", """{
+  "KPackageStructure": "Plasma/Theme",
   "KPlugin": {
     "Authors": [{ "Name": "Mono Witch contributors" }],
+    "Category": "",
     "Description": "Monochrome, square, 1px-bordered Plasma style",
     "EnabledByDefault": true,
     "Id": "MonoWitch",
-    "License": "LGPL",
+    "License": "GPL-3.0-or-later",
     "Name": "Mono Witch",
     "Version": "1.0"
   },
-  "X-Plasma-API-Minimum-Version": "6.0"
+  "X-Plasma-API": "5.0"
 }
 """)
     write(root / "plasmarc", "[ContrastEffect]\nenabled=false\n[BlurBehindEffect]\nenabled=false\n"
@@ -252,14 +254,16 @@ TitleEdgeRightMaximized=8
         "Description": "Square monochrome decoration",
         "EnabledByDefault": true,
         "Id": "MonoWitch",
-        "License": "GPL_V3",
+        "License": "GPL-3.0-or-later",
         "Name": "Mono Witch",
         "Version": "1.0"
     }
 }
 """)
-    write(root / "metadata.desktop", "[Desktop Entry]\nName=Mono Witch\nX-KDE-PluginInfo-Name=MonoWitch\n"
-          "X-KDE-PluginInfo-Version=1.0\nX-KDE-PluginInfo-EnabledByDefault=true\n")
+    write(root / "metadata.desktop", "[Desktop Entry]\nName=Mono Witch\nComment=Square monochrome decoration\n"
+          "X-KDE-PluginInfo-Name=MonoWitch\nX-KDE-PluginInfo-Author=Mono Witch contributors\n"
+          "X-KDE-PluginInfo-Version=1.0\nX-KDE-PluginInfo-License=GPL-3.0-or-later\n"
+          "X-KDE-PluginInfo-EnabledByDefault=true\n")
 
 
 # ---------------------------------------------------------------- icons
@@ -443,9 +447,11 @@ def build_wallpaper():
     im.resize((1920, 1080), Image.Resampling.LANCZOS).save(img_dir / "1920x1080.png")
     im.resize((480, 270), Image.Resampling.LANCZOS).save(root / "contents/screenshot.png")
     write(root / "metadata.json", """{
+  "KPackageStructure": "Wallpaper/Images",
   "KPlugin": {
+    "Authors": [{ "Name": "Mono Witch contributors" }],
     "Id": "MonoWitch",
-    "License": "",
+    "License": "GPL-3.0-or-later",
     "Name": "Mono Witch"
   }
 }
@@ -537,9 +543,9 @@ def build_lookandfeel(wall: Path):
   "KPlugin": {
     "Authors": [{ "Name": "Mono Witch contributors" }],
     "Category": "",
-    "Description": "Monochrome pixel desktop: top bar, floating bottom dock, Pixora mono icons",
+    "Description": "Monochrome pixel desktop: top bar, floating bottom dock, Pixora pixel icons",
     "Id": "org.monowitch.desktop",
-    "License": "LGPL",
+    "License": "GPL-3.0-or-later",
     "Name": "Mono Witch",
     "Version": "1.0"
   },

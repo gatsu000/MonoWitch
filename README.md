@@ -109,4 +109,4 @@ Shared card styles live in [mw.js](src/plasmoids/common/mw.js) and [Card.qml](sr
 
 Only publish the source checkout. **Keep generated layouts, snapshots and personal media private.** Generated layouts can contain local paths and the selected weather station. The weather provider receives requests through Plasma. The card and splash previews are isolated Qt renders. Calendar, weather and playback examples use sample data. The Konsole screenshot comes from a temporary desktop session.
 
-Optional fonts, icon packs, media and third-party widgets are separate downloads. Their respective licenses apply. Existing KDE package metadata declares licenses per component.
+Optional fonts, icon packs, media and third-party widgets are separate downloads. Their respective licenses apply. Every generated KDE package declares GPL-3.0-or-later in its metadata.

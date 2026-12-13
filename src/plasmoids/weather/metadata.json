@@ -2,7 +2,7 @@
   "KPackageStructure": "Plasma/Applet",
   "KPlugin": {
     "Authors": [{ "Name": "Mono Witch contributors" }],
-    "Category": "Mono Witch",
+    "Category": "Environment and Weather",
     "Description": "Temperature, conditions and wind",
     "Icon": "monowitch-hat",
     "Id": "org.monowitch.desktop.weather",

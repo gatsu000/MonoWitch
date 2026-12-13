@@ -50,6 +50,30 @@ class ThemeTests(unittest.TestCase):
         with Image.open(self.share / "wallpapers/MonoWitch/contents/images/3840x2160.png") as wall:
             self.assertEqual(wall.size, (3840, 2160))
 
+    def test_metadata(self):
+        categories = {"Date and Time", "Environment and Weather", "Multimedia", "Windows and Tasks"}
+        for package in (self.share / "plasma/plasmoids").iterdir():
+            data = json.loads((package / "metadata.json").read_text())
+            self.assertEqual(data["KPackageStructure"], "Plasma/Applet")
+            self.assertIn(data["KPlugin"]["Category"], categories)
+        packages = {
+            "plasma/desktoptheme/MonoWitch": ("Plasma/Theme", "MonoWitch"),
+            "aurorae/themes/MonoWitch": ("KWin/Aurorae", "MonoWitch"),
+            "wallpapers/MonoWitch": ("Wallpaper/Images", "MonoWitch"),
+            f"plasma/look-and-feel/{THEME}": ("Plasma/LookAndFeel", THEME),
+        }
+        for path, (structure, plugin_id) in packages.items():
+            data = json.loads((self.share / path / "metadata.json").read_text())
+            self.assertEqual(data["KPackageStructure"], structure)
+            self.assertEqual(data["KPlugin"]["Id"], plugin_id)
+            self.assertEqual(data["KPlugin"]["License"], "GPL-3.0-or-later")
+        theme = json.loads((self.share / "plasma/desktoptheme/MonoWitch/metadata.json").read_text())
+        self.assertEqual(theme["X-Plasma-API"], "5.0")
+        laf = self.share / f"plasma/look-and-feel/{THEME}/contents"
+        for name in ("defaults", "layouts/org.kde.plasma.desktop-layout.js", "splash/Splash.qml",
+                     "previews/preview.png", "previews/fullscreenpreview.jpg"):
+            self.assertTrue((laf / name).is_file(), name)
+
     def test_layout(self):
         options = json.loads(self.layout.read_text().split("var options = ")[1].split(";\n")[0])
         self.assertEqual(options["weather"]["placeDisplayName"], 'A "quoted" city')

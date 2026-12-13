@@ -2,7 +2,7 @@
   "KPackageStructure": "Plasma/Applet",
   "KPlugin": {
     "Authors": [{ "Name": "Mono Witch contributors" }],
-    "Category": "Mono Witch",
+    "Category": "Multimedia",
     "Description": "Large cover of the playing track",
     "Icon": "monowitch-hat",
     "Id": "org.monowitch.desktop.cover",
