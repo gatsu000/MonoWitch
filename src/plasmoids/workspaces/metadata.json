@@ -1,0 +1,14 @@
+{
+  "KPackageStructure": "Plasma/Applet",
+  "KPlugin": {
+    "Authors": [{ "Name": "Mono Witch contributors" }],
+    "Category": "Mono Witch",
+    "Description": "Hyprland-style monochrome workspace switcher for the top bar",
+    "Icon": "monowitch-hat",
+    "Id": "org.monowitch.desktop.workspaces",
+    "License": "GPL-3.0-or-later",
+    "Name": "Mono Witch Workspaces",
+    "Version": "1.0"
+  },
+  "X-Plasma-API-Minimum-Version": "6.0"
+}

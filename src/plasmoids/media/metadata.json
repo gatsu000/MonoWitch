@@ -1,0 +1,14 @@
+{
+  "KPackageStructure": "Plasma/Applet",
+  "KPlugin": {
+    "Authors": [{ "Name": "Mono Witch contributors" }],
+    "Category": "Mono Witch",
+    "Description": "Cover, track and controls",
+    "Icon": "monowitch-hat",
+    "Id": "org.monowitch.desktop.media",
+    "License": "GPL-3.0-or-later",
+    "Name": "Mono Witch Media",
+    "Version": "1.0"
+  },
+  "X-Plasma-API-Minimum-Version": "6.0"
+}
