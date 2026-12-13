@@ -7,6 +7,12 @@
 !/tests/
 /docs/*
 !/docs/preview.png
+!/docs/compact.png
+!/docs/clock-weather.png
+!/docs/media.png
+!/docs/splash.png
+!/docs/konsole.png
+!/docs/moonrise-4k.png
 /src/*
 !/src/gen.py
 !/src/night.py

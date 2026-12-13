@@ -1,18 +1,46 @@
 # Mono Witch
 
-A monochrome desktop for **KDE Plasma 6**. Thin silver borders, a floating dock, a clock that counts seconds around its edge, and a moonlit pixel landscape drawn locally.
+**A monochrome theme for KDE Plasma 6, built around pixel art and a moonlit desktop.** A thin silver line frames each window. Frosted cards pick up the landscape behind them, while album covers keep their original colors.
 
-![Mono Witch desktop cards over a pixel-art lake and mountains at night](docs/preview.png)
+[Install](#install) · [Gallery](#gallery) · [Customize](#customize) · [Restore](#restore) · [4K wallpaper](docs/moonrise-4k.png)
 
-*Offscreen Qt render of the desktop cards with sample weather and media. Plasma adds the panels and wallpaper blur in a desktop session.*
+![Compact Mono Witch layout with a calendar, clock, weather, playback controls and orange album artwork beside a moonlit lake](docs/compact.png)
 
-## What you get
+*Compact layout at 1366 × 768. The desktop previews show the cards without Plasma’s top bar and dock.*
 
-- **On every screen** — a 30 px top bar with numbered workspaces, weather, window list, system tray and clock. A floating 46 px dock holds the launcher, pinned apps and Show Desktop.
-- **On the first screen** — calendar and agenda, clock, weather, playback controls and album art. On shorter screens, media moves beside the calendar. Cards that cannot fit stay available in Add Widgets.
-- **Across applications** — a Plasma style, color scheme, Aurorae decoration, Konsole profile, icon theme and startup splash.
+## What changes on your desktop
 
-The generator works offline. It draws the wallpaper from a fixed seed and uses Breeze icons when Pixora is absent.
+**Every screen gets a top bar and a floating dock.** Click a workspace number or scroll over the switcher to change desktops. A small underline marks other desktops with open windows. The 30 px bar also holds weather, the window list, system tray, clock and session controls. The 46 px dock keeps the application launcher, pinned apps and Show Desktop within reach.
+
+**The first screen holds five cards.** The calendar pairs a six-week month grid with upcoming events from Plasma. The clock, weather, music player and album cover share the same translucent surface. Each card blurs a still capture of the wallpaper, so a clock tick doesn’t require a fresh capture.
+
+**You can keep your current layout.** Install the appearance from System Settings, add individual cards through Add Widgets, or apply the full layout with the included backup helper. The generator runs offline and installs everything under your user account.
+
+## Gallery
+
+### Clock, weather and playback
+
+| Clock and forecast | Media player |
+| --- | --- |
+| ![Square clock with second markers beside a forecast showing the temperature, daily range and wind](docs/clock-weather.png) | ![Playback controls with sample cover art, elapsed time and track length](docs/media.png) |
+| Sixty ticks trace the clock’s edge. Weather uses the station you choose in Plasma. | Control an MPRIS player from the card, or click the large album cover to pause and resume. |
+
+### Startup and terminal
+
+| Plasma splash | Konsole profile |
+| --- | --- |
+| ![Pixel witch hat above the words summoning desktop and seven progress squares](docs/splash.png) | ![Konsole showing the witch hat in block characters and two rows of grayscale ANSI colors](docs/konsole.png) |
+| The launcher’s pixel hat returns at sign-in, above a seven-step progress indicator. | The profile pairs a black background with a grayscale ANSI palette. The terminal artwork is sample output. |
+
+### Stacked layout
+
+When the screen has at least 816 logical pixels of height, playback controls sit below the clock and weather. On shorter screens they move beside the calendar, as shown above. Cards that cannot fit remain available in Add Widgets.
+
+![Stacked card arrangement showing the witch hat placeholder when no album art is available](docs/preview.png)
+
+### Moonrise wallpaper
+
+The [landscape generator](src/night.py) draws the moon, mountain ridges, pine trees and lake reflections from a fixed seed. Each clean installation produces the same scene without downloading artwork. [Open the unadorned 3840 × 2160 PNG](docs/moonrise-4k.png) to use it on its own.
 
 ## Install
 
@@ -79,6 +107,6 @@ Shared card styles live in [mw.js](src/plasmoids/common/mw.js) and [Card.qml](sr
 
 ## Privacy and attribution
 
-Only publish the source checkout. **Keep generated layouts, snapshots and personal media private.** Generated layouts can contain local paths and the selected weather station. The weather provider receives requests through Plasma. The preview uses sample data and contains no desktop capture.
+Only publish the source checkout. **Keep generated layouts, snapshots and personal media private.** Generated layouts can contain local paths and the selected weather station. The weather provider receives requests through Plasma. The card and splash previews are isolated Qt renders. Calendar, weather and playback examples use sample data. The Konsole screenshot comes from a temporary desktop session.
 
 Optional fonts, icon packs, media and third-party widgets are separate downloads. Their respective licenses apply. Existing KDE package metadata declares licenses per component.
