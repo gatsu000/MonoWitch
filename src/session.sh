@@ -13,7 +13,7 @@ fail() { echo "$*" >&2; exit 1; }
 check_session() {
     [[ $EUID != 0 ]] || fail "Run as your desktop user."
     [[ $config = /* && $share = /* && $backups = /* ]] || fail "XDG paths must be absolute."
-    for tool in systemctl kwriteconfig6 python3 "$@"; do
+    for tool in systemctl kwriteconfig6 dbus-send python3 "$@"; do
         command -v "$tool" >/dev/null || fail "Missing command: $tool"
     done
     systemctl --user is-active --quiet "$service" || fail "Start a Plasma 6 session with systemd first."
@@ -37,6 +37,10 @@ snapshot() {
     touch "$dir/complete"
     printf 'Config snapshot: %s\n' "$dir"
     snapshot_dir=$dir
+}
+
+reload_kwin() {
+    dbus-send --session --type=method_call --dest=org.kde.KWin /KWin org.kde.KWin.reconfigure || true
 }
 
 start_shell() {

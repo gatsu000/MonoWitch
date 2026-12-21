@@ -1,17 +1,26 @@
 // Mono Witch layout
-//   top bar  : workspaces · weather · active window | audio visualizer | tray · clock · logout
+//   top bar  : workspaces · weather · window list | audio visualizer | fonts · tray · clock · logout
 //   bottom   : floating dock — start menu (Meta key) · music · tasks · show desktop
-//   desktop  : glass cards — calendar, clock · weather, media · cover
+//   desktop  : glass cards — calendar, clock, weather, media, cover, resources
 // Every screen gets the top bar and the dock; widgets go on the main screen.
 // Each panel stores its screen index in "mwScreen"; apply.sh copies it to
 // lastScreen while plasmashell is stopped.
 var options = /* OPTIONS */ {};
-var FONT = "DepartureMono Nerd Font";
-var FONTSPEC = FONT + ",11,-1,5,400,0,0,0,0,0,0,0,0,0,0,1";
 function cfg(w, group, kv) {
     if (!w) return;
     w.currentConfigGroup = group;
     for (var k in kv) w.writeConfig(k, kv[k]);
+}
+
+// Audio Visualizer stores each color setting as a JSON string.
+function visualizerColors(alpha) {
+    return JSON.stringify({
+        enabled: true, lightness: 0.5, saturation: 0.5, alpha: alpha,
+        systemColor: "highlightColor", systemColorSet: "Window", custom: "#e8e8e8", list: ["#e8e8e8"],
+        reverseList: false, followColor: 0, saturationEnabled: false, lightnessEnabled: false,
+        sourceType: 0, smoothGradient: true, colorsOrientation: 0,
+        image: { source: "", fillMode: 2 }, hueStart: 0, hueEnd: 360
+    });
 }
 
 function makeTop(screen) {
@@ -31,14 +40,14 @@ function makeTop(screen) {
     var vis = options.visualizer && p.addWidget("luisbocanegra.audio.visualizer");
     // 30 fps: half the cava + canvas repaint cost of 60 fps
     cfg(vis, ["General"], { barCount: 48, hideWhenIdle: false, framerate: 30, fillWave: false,
-        barColors: "{\"enabled\": true, \"lightness\": 0.5, \"saturation\": 0.5, \"alpha\": 1, \"systemColor\": \"highlightColor\", \"systemColorSet\": \"Window\", \"custom\": \"#e8e8e8\", \"list\": [\"#e8e8e8\"], \"reverseList\": false, \"followColor\": 0, \"saturationEnabled\": false, \"lightnessEnabled\": false, \"sourceType\": 0, \"smoothGradient\": true, \"colorsOrientation\": 0, \"image\": {\"source\": \"\", \"fillMode\": 2}, \"hueStart\": 0, \"hueEnd\": 360}",
-        waveFillColors: "{\"enabled\": true, \"lightness\": 0.5, \"saturation\": 0.5, \"alpha\": 0.3, \"systemColor\": \"highlightColor\", \"systemColorSet\": \"Window\", \"custom\": \"#e8e8e8\", \"list\": [\"#e8e8e8\"], \"reverseList\": false, \"followColor\": 0, \"saturationEnabled\": false, \"lightnessEnabled\": false, \"sourceType\": 0, \"smoothGradient\": true, \"colorsOrientation\": 0, \"image\": {\"source\": \"\", \"fillMode\": 2}, \"hueStart\": 0, \"hueEnd\": 360}" });
+        barColors: visualizerColors(1), waveFillColors: visualizerColors(0.3) });
     p.addWidget("org.kde.plasma.panelspacer");
+    p.addWidget("org.monowitch.desktop.fonts");
     p.addWidget("org.kde.plasma.systemtray");
     var clock = p.addWidget("org.kde.plasma.digitalclock");
     cfg(clock, ["Appearance"], {
-        showDate: false, use24hFormat: 2, showSeconds: 0,
-        autoFontAndSize: false, fontFamily: FONT, fontWeight: 400, fontSize: 11
+        showDate: false, use24hFormat: 1, showSeconds: 0,  // 1: follow the region format
+        autoFontAndSize: true
     });
     p.addWidget("org.kde.plasma.lock_logout");
     return p;
@@ -55,22 +64,21 @@ function makeDock(screen) {
     p.hiding = "none";
     p.currentConfigGroup = [];
     p.writeConfig("mwScreen", screen);
-    // start button first, like the Windows start menu (Meta opens it too)
+    // Meta opens the launcher too
     var kickoff = p.addWidget("org.kde.plasma.kickoff");
     cfg(kickoff, ["General"], { icon: "monowitch-start" });
     p.addWidget("org.kde.plasma.marginsseparator");
     var music = options.music && p.addWidget("plasmusic-toolbar");
     cfg(music, ["General"], {
-        maxSongWidthInPanel: 180, useCustomFont: true, customFont: FONTSPEC,
+        maxSongWidthInPanel: 180, useCustomFont: false,
         albumCoverRadius: 0, panelBackgroundRadius: 0, colorsFromAlbumCover: false,
         fullAlbumCoverRounded: false, fullAlbumCoverRadius: 0, noMediaText: "no signal",
-        // the title scroller (1px steps, see sources/pmt.plasmoid) rests while paused
         pauseTextScrollingWhileMediaIsNotPlaying: true
     });
     if (music) p.addWidget("org.kde.plasma.marginsseparator");
     var tasks = p.addWidget("org.kde.plasma.icontasks");
     cfg(tasks, ["General"], {
-        launchers: options.terminal + "preferred://filemanager,preferred://browser,applications:systemsettings.desktop",
+        launchers: options.launchers.join(","),
         iconSpacing: 1
     });
     p.addWidget("org.kde.plasma.marginsseparator");
@@ -110,18 +118,21 @@ for (var j = 0; j < desktopsArray.length; j++) {
     // glass cards (src/plasmoids), stacked like phone widgets. Plasma
     // snaps desktop widgets to a 16 px grid, so every value is a multiple of 16.
     var geo = screenGeometry(desk.screen);
-    var right = geo.width - 16, bottom = geo.height - 64;
+    // y starts below the 30 px top bar. Leave 64 px for the dock.
+    var right = geo.width - 16, bottom = geo.height - 30 - 64;
     var card = function(name, x, y, w, h) {
         if (x + w > right || y + h > bottom) return null;
         return desk.addWidget("org.monowitch.desktop." + name, x, y, w, h);
     };
     // Keep the clock and weather together. On shorter displays move media
     // beside the calendar and omit artwork if it would overlap the dock.
-    var tall = bottom >= 752;
-    card("calendar", 32, 48, 448, 224);
-    card("clock", 32, 288, 224, 224);
-    var weatherCard = card("weather", 272, 288, 208, 224);
+    var tall = bottom >= 720;
+    card("calendar", 32, 16, 448, 224);
+    card("clock", 32, 256, 224, 224);
+    var weatherCard = card("weather", 272, 256, 208, 224);
     cfg(weatherCard, ["General"], options.weather);
-    card("media", tall ? 32 : 496, tall ? 528 : 48, 448, 224);
-    card("cover", 496, tall ? 48 : 288, 320, 320);
+    card("media", tall ? 32 : 496, tall ? 496 : 16, 448, 224);
+    var coverCard = card("cover", 496, tall ? 16 : 256, 320, 320);
+    card("resources", tall ? 496 : (coverCard ? 832 : 496), tall ? 352 : 256, 320,
+         tall ? 368 : (coverCard ? 320 : 224));
 }

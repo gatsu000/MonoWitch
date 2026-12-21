@@ -1,142 +1,103 @@
 #!/usr/bin/env python3
-"""Configure Hyprland-style workspaces and shortcuts for KDE Plasma 6.
+"""Numbered workspaces for KDE Plasma 6.
 
-Apply (default):
-  - Ensures at least N virtual desktops (default 5) in 1 row (kwinrc + live KWin DBus)
-  - Unbinds Plasma's Meta+1..9 task manager entry shortcuts
-  - Binds Super+1..9       -> KWin Switch to Desktop 1..9
-  - Binds Super+Shift+1..9 -> KWin Window to Desktop 1..9
-
-Revert (--revert):
-  - Restores Plasma's default Meta+1..9 task manager entry shortcuts
-  - Restores KWin's default Ctrl+F1..F4 / Meta+F1..F4 desktop shortcuts
-  - Clears Window to Desktop 1..9 shortcuts
+Creates the desktops in one row, then binds Meta+1…9 to switch and
+Meta+Shift+1…9 to move the active window. The bindings that were there
+before are saved, and --revert puts them back.
 """
 import argparse
-import subprocess
-import sys
+import json
+import os
+from pathlib import Path
 
-QT_META = 0x10000000
-QT_SHIFT = 0x02000000
-QT_CTRL = 0x04000000
-QT_KEY_0 = 0x30
-QT_KEY_F1 = 0x01000030
+import dbus
 
-
-def key_seq(*codes):
-    """Build a KGlobalAccel a(ai) shortcut list from Qt key codes."""
-    import dbus
-    return dbus.Array(
-        [dbus.Struct((dbus.Array([c, 0, 0, 0], signature="i"),)) for c in codes],
-        signature="(ai)",
-    )
+META, SHIFT, CTRL = 0x10000000, 0x02000000, 0x04000000
+KEY_0, KEY_F1 = 0x30, 0x01000030
+STATE = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "monowitch/shortcuts.json"
+VDM = "org.kde.KWin.VirtualDesktopManager"
 
 
-def set_virtual_desktops(count: int, rows: int = 1):
-    import dbus
-
-    current = subprocess.check_output(
-        ["kreadconfig6", "--file", "kwinrc", "--group", "Desktops", "--key", "Number", "--default", "1"],
-        text=True,
-    ).strip()
-    count = max(count, int(current))
-    subprocess.run(
-        ["kwriteconfig6", "--file", "kwinrc", "--group", "Desktops", "--key", "Number", str(count)],
-        check=True,
-    )
-    subprocess.run(
-        ["kwriteconfig6", "--file", "kwinrc", "--group", "Desktops", "--key", "Rows", str(rows)],
-        check=True,
-    )
-    try:
-        bus = dbus.SessionBus()
-        obj = bus.get_object("org.kde.KWin", "/VirtualDesktopManager")
-        vdm = dbus.Interface(obj, "org.kde.KWin.VirtualDesktopManager")
-        props = dbus.Interface(obj, "org.freedesktop.DBus.Properties")
-
-        desktops = list(props.Get("org.kde.KWin.VirtualDesktopManager", "desktops"))
-        for i in range(len(desktops), count):
-            vdm.createDesktop(dbus.UInt32(i), f"Desktop {i + 1}")
-        props.Set("org.kde.KWin.VirtualDesktopManager", "rows", dbus.UInt32(rows))
-    except dbus.DBusException as e:
-        print(f"note: live VirtualDesktopManager update skipped ({e})", file=sys.stderr)
-
-
-def load_actions(iface, component: str) -> dict:
-    actions = iface.allActionsForComponent([component, "", "", ""])
-    return {str(a[1]): a for a in actions}
-
-
-def apply_shortcuts():
-    import dbus
-    bus = dbus.SessionBus()
-    ga = dbus.Interface(
-        bus.get_object("org.kde.kglobalaccel", "/kglobalaccel"),
-        "org.kde.KGlobalAccel",
-    )
-
-    plasma = load_actions(ga, "plasmashell")
-    kwin = load_actions(ga, "kwin")
-
-    # 1. Free Meta+1..9 from Plasma task manager entries
+def wanted_shortcuts():
+    keys = {}
     for n in range(1, 10):
-        act = plasma.get(f"activate task manager entry {n}")
-        if act is not None:
-            ga.setForeignShortcutKeys(act, key_seq())
+        keys["plasmashell", f"activate task manager entry {n}"] = []
+        keys["kwin", f"Switch to Desktop {n}"] = [META | (KEY_0 + n)]
+        keys["kwin", f"Window to Desktop {n}"] = [META | SHIFT | (KEY_0 + n)]
+    return keys
 
-    # 2. Bind Super+1..9 -> Switch to Desktop 1..9
-    #    and Super+Shift+1..9 -> Window to Desktop 1..9
+
+def default_shortcuts():
+    keys = {}
     for n in range(1, 10):
-        sw = kwin.get(f"Switch to Desktop {n}")
-        if sw is not None:
-            ga.setForeignShortcutKeys(sw, key_seq(QT_META | (QT_KEY_0 + n)))
-        mv = kwin.get(f"Window to Desktop {n}")
-        if mv is not None:
-            ga.setForeignShortcutKeys(mv, key_seq(QT_META | QT_SHIFT | (QT_KEY_0 + n)))
+        f_key = KEY_F1 + n - 1
+        keys["kwin", f"Window to Desktop {n}"] = []
+        keys["kwin", f"Switch to Desktop {n}"] = [META | f_key, CTRL | f_key] if n <= 4 else []
+        keys["plasmashell", f"activate task manager entry {n}"] = [META | (KEY_0 + n)]
+    return keys
 
 
-def revert_shortcuts():
-    import dbus
-    bus = dbus.SessionBus()
-    ga = dbus.Interface(
-        bus.get_object("org.kde.kglobalaccel", "/kglobalaccel"),
-        "org.kde.KGlobalAccel",
-    )
+class Shortcuts:
+    def __init__(self, bus):
+        self.accel = dbus.Interface(bus.get_object("org.kde.kglobalaccel", "/kglobalaccel"), "org.kde.KGlobalAccel")
+        self.actions = {(component, str(action[1])): action
+                        for component in ("plasmashell", "kwin")
+                        for action in self.accel.allActionsForComponent([component, "", "", ""])}
 
-    plasma = load_actions(ga, "plasmashell")
-    kwin = load_actions(ga, "kwin")
+    def read(self, names):
+        """Current keys per action. A key sequence is four ints padded with zeros."""
+        return {name: [int(seq[0][0]) for seq in self.accel.shortcutKeys(self.actions[name]) if seq[0][0]]
+                for name in names if name in self.actions}
 
-    for n in range(1, 10):
-        mv = kwin.get(f"Window to Desktop {n}")
-        if mv is not None:
-            ga.setForeignShortcutKeys(mv, key_seq())
-        sw = kwin.get(f"Switch to Desktop {n}")
-        if sw is not None:
-            if n <= 4:
-                f_key = QT_KEY_F1 + (n - 1)
-                ga.setForeignShortcutKeys(sw, key_seq(QT_META | f_key, QT_CTRL | f_key))
-            else:
-                ga.setForeignShortcutKeys(sw, key_seq())
+    def write(self, keys):
+        # Free every key first. An action cannot take a key that another one still holds.
+        for codes_of in (lambda name: [], keys.get):
+            for name in keys:
+                if name in self.actions:
+                    sequences = [dbus.Struct((dbus.Array([code, 0, 0, 0], signature="i"),)) for code in codes_of(name)]
+                    self.accel.setForeignShortcutKeys(self.actions[name], dbus.Array(sequences, signature="(ai)"))
 
-    for n in range(1, 10):
-        act = plasma.get(f"activate task manager entry {n}")
-        if act is not None:
-            ga.setForeignShortcutKeys(act, key_seq(QT_META | (QT_KEY_0 + n)))
+
+def set_desktops(bus, count):
+    """Raise the number of desktops to count. Never removes one."""
+    manager = bus.get_object("org.kde.KWin", "/VirtualDesktopManager")
+    props = dbus.Interface(manager, "org.freedesktop.DBus.Properties")
+    existing = int(props.Get(VDM, "count"))
+    for i in range(existing, count):
+        dbus.Interface(manager, VDM).createDesktop(dbus.UInt32(i), f"Desktop {i + 1}")
+    props.Set(VDM, "rows", dbus.UInt32(1))
+    return max(existing, count)
 
 
 def main():
-    p = argparse.ArgumentParser(description="Mono Witch Hyprland-style workspaces")
-    p.add_argument("--count", type=int, default=5, help="minimum number of virtual desktops (default: 5)")
-    p.add_argument("--revert", action="store_true", help="restore default Plasma shortcuts")
-    args = p.parse_args()
-
-    if args.revert:
-        revert_shortcuts()
-        print("Workspace shortcuts reverted to Plasma defaults.")
-    else:
-        set_virtual_desktops(max(1, min(args.count, 9)))
-        apply_shortcuts()
-        print(f"Workspaces configured ({args.count} desktops, Super+1..9 switch, Super+Shift+1..9 move window).")
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--count", type=int, default=5, choices=range(1, 10), metavar="1-9",
+                        help="minimum number of desktops (default: 5)")
+    parser.add_argument("--revert", action="store_true", help="restore the previous shortcuts")
+    args = parser.parse_args()
+    try:
+        bus = dbus.SessionBus()
+        shortcuts = Shortcuts(bus)
+        if args.revert:
+            if STATE.is_file():
+                shortcuts.write({(c, name): keys for c, name, keys in json.loads(STATE.read_text())})
+                STATE.unlink()
+                print("Previous workspace shortcuts restored.")
+            else:
+                shortcuts.write(default_shortcuts())
+                print("No saved shortcuts found. Plasma defaults restored.")
+            return
+        total = set_desktops(bus, args.count)
+        wanted = wanted_shortcuts()
+        previous = shortcuts.read(wanted)
+        # A second run must not save our own bindings as the previous ones.
+        if not STATE.exists() and any(wanted[name] != keys for name, keys in previous.items()):
+            STATE.parent.mkdir(parents=True, exist_ok=True)
+            STATE.write_text(json.dumps([[*name, keys] for name, keys in previous.items()]))
+        shortcuts.write(wanted)
+        print(f"{total} desktops. Meta+1…9 switches, Meta+Shift+1…9 moves the active window.")
+    except dbus.DBusException as error:
+        raise SystemExit(f"Could not reach KWin or the shortcut service: {error.get_dbus_message()}") from None
 
 
 if __name__ == "__main__":

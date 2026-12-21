@@ -5,8 +5,8 @@ import org.kde.kirigami as Kirigami
 import "mw.js" as MW
 
 // Weather card: place, big temperature, condition icon, high/low, conditions
-// and wind. Data from the Plasma weather engine (same station config as the
-// stock weather widget: provider + placeInfo).
+// and wind. Data comes from the Plasma weather engine, in the units of the
+// desktop region. The keys match the stock weather widget.
 Item {
     id: root
 
@@ -17,20 +17,17 @@ Item {
     readonly property var d: source && engine.data[source] ? engine.data[source] : ({})
     // "Short Forecast Day 0" = day|icon|summary|high|low|precipitation
     readonly property var today: (d["Short Forecast Day 0"] || "").split("|")
-
-    function num(v) {
-        const n = parseFloat(v);
-        return isNaN(n) ? "" : Math.round(n);
-    }
+    readonly property int system: Qt.locale().measurementSystem
 
     // KUnitConversion ids: 6000 K, 6001 °C, 6002 °F
-    function celsius(v) {
+    function temperature(v) {
         const n = parseFloat(v);
         if (isNaN(n)) {
             return "–";
         }
         const u = Number(d["Temperature Unit"]);
-        return Math.round(u === 6002 ? (n - 32) * 5 / 9 : u === 6000 ? n - 273.15 : n) + "°";
+        const c = u === 6002 ? (n - 32) * 5 / 9 : u === 6000 ? n - 273.15 : n;
+        return Math.round(system === Locale.ImperialUSSystem ? c * 9 / 5 + 32 : c) + "°";
     }
 
     // 9000 m/s, 9001 km/h, 9002 mph, 9005 kn, 9008 Beaufort
@@ -41,7 +38,14 @@ Item {
         }
         const u = Number(d["Wind Speed Unit"]);
         const kmh = u === 9000 ? n * 3.6 : u === 9002 ? n * 1.609344 : u === 9005 ? n * 1.852 : n;
-        return (u === 9008 ? n + " bft" : Math.round(kmh) + " km/h") + " " + (d["Wind Direction"] || "");
+        const speed = u === 9008 ? n + " bft"
+            : system === Locale.MetricSystem ? Math.round(kmh) + " km/h" : Math.round(kmh / 1.609344) + " mph";
+        return speed + " " + (d["Wind Direction"] || "");
+    }
+
+    function conditions() {
+        const rain = parseInt(today[5]);
+        return (d["Current Conditions"] || today[2] || "–") + (isNaN(rain) ? "" : " · " + rain + "%");
     }
 
     P5Support.DataSource {
@@ -54,17 +58,15 @@ Item {
     Card {
         anchors.fill: parent
 
-        Text {
+        Label {
             visible: !root.source
             anchors.centerIn: parent
             width: parent.width
             wrapMode: Text.Wrap
             horizontalAlignment: Text.AlignHCenter
-            text: MW.tr() ? "Panelde konum seçin, ardından weather.py çalıştırın."
-                          : "Set a station in the panel, then run weather.py."
-            color: MW.faint
-            font.family: MW.font
-            font.pixelSize: MW.small
+            text: MW.tr("Right-click and open the settings to choose a location.",
+                        "Konum seçmek için sağ tıklayıp ayarları açın.")
+            color: MW.dim
         }
 
         ColumnLayout {
@@ -72,27 +74,22 @@ Item {
             anchors.fill: parent
             spacing: 2
 
-            Text {
+            Label {
                 Layout.fillWidth: true
-                text: ((root.d["Place"] || root.placeDisplayName || "").split(",")[0]) + " ➤"
-                elide: Text.ElideRight
-                color: MW.ink
-                font.family: MW.font
-                font.pixelSize: MW.small
+                text: (root.d["Place"] || root.placeDisplayName || "").split(",")[0] + " ➤"
             }
 
             RowLayout {
                 Layout.fillWidth: true
-                Text {
+                Label {
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
+                    Layout.alignment: Qt.AlignTop
+                    elide: Text.ElideNone
                     fontSizeMode: Text.Fit
                     minimumPixelSize: MW.mid
-                    text: root.celsius(root.d["Temperature"])
-                    color: MW.ink
-                    font.family: MW.font
                     font.pixelSize: MW.huge
-                    Layout.alignment: Qt.AlignTop
+                    text: root.temperature(root.d["Temperature"])
                 }
                 ColumnLayout {
                     spacing: 2
@@ -103,43 +100,24 @@ Item {
                         implicitHeight: 44
                         source: root.d["Condition Icon"] || root.today[1] || "weather-none-available"
                     }
-                    Text {
+                    Label {
                         Layout.alignment: Qt.AlignRight
-                        text: "↑ " + root.celsius(root.today[3])
-                        color: MW.ink
-                        font.family: MW.font
-                        font.pixelSize: MW.small
+                        text: "↑ " + root.temperature(root.today[3])
                     }
-                    Text {
+                    Label {
                         Layout.alignment: Qt.AlignRight
-                        text: "↓ " + root.celsius(root.today[4])
+                        text: "↓ " + root.temperature(root.today[4])
                         color: MW.dim
-                        font.family: MW.font
-                        font.pixelSize: MW.small
                     }
                 }
             }
 
             Item { Layout.fillHeight: true }
 
-            component Label: Text {
-                Layout.fillWidth: true
-                elide: Text.ElideRight
-                font.family: MW.font
-                font.pixelSize: MW.small
-            }
-
-            Label { text: MW.tr() ? "Durum" : "Conditions"; color: MW.ink }
-            Label {
-                color: MW.dim
-                // precipitation chance is the last field of the day forecast
-                text: (root.d["Current Conditions"] || root.today[2] || "–") + (root.num(root.today[5]) !== "" ? " · " + root.num(root.today[5]) + "%" : "")
-            }
-            Label { text: MW.tr() ? "Rüzgar" : "Wind"; color: MW.ink; Layout.topMargin: 4 }
-            Label {
-                color: MW.dim
-                text: root.wind()
-            }
+            Label { text: MW.tr("Conditions", "Durum") }
+            Label { Layout.fillWidth: true; color: MW.dim; text: root.conditions() }
+            Label { text: MW.tr("Wind", "Rüzgar"); Layout.topMargin: 4 }
+            Label { Layout.fillWidth: true; color: MW.dim; text: root.wind() }
         }
     }
 }

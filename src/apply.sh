@@ -4,21 +4,27 @@ set -euo pipefail
 here=$(cd -- "$(dirname -- "$0")" && pwd)
 source "$here/session.sh"
 
-[[ $# == 1 && $1 == --layout ]] || fail "Usage: ./apply.sh --layout (replaces panels and desktop widgets)"
+[[ $# == 1 && $1 == --layout ]] || fail "Usage: src/apply.sh --layout (replaces panels and desktop widgets)"
 check_session plasma-apply-lookandfeel
 theme=org.monowitch.desktop
 layout="$share/plasma/look-and-feel/$theme/contents/layouts/org.kde.plasma.desktop-layout.js"
 wall="$share/wallpapers/MonoWitch/contents/images/3840x2160.png"
 [[ -s $layout && -s $wall ]] || fail "Run python3 src/gen.py first."
 snapshot
-printf '%s\n' "$snapshot_dir" > "$backups/.latest-$$"
-mv -- "$backups/.latest-$$" "$backups/latest"
+# Applying twice must not turn Mono Witch itself into the state that revert.sh restores.
+if [[ ! -s $backups/latest ]] || ! grep -Fxq "LookAndFeelPackage=$theme" "$config/kdeglobals"; then
+    printf '%s\n' "$snapshot_dir" > "$backups/.latest-$$"
+    mv -- "$backups/.latest-$$" "$backups/latest"
+fi
 
 kw() { kwriteconfig6 --file "$1" --group "$2" --key "$3" "$4"; }
 if command -v fc-match >/dev/null && [[ $(fc-match -f '%{family}' "DepartureMono Nerd Font") == *"DepartureMono Nerd Font"* ]]; then
     FS="DepartureMono Nerd Font,8.25,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
-    for k in font menuFont toolBarFont smallestReadableFont desktopFont; do kw kdeglobals General "$k" "$FS"; done
-    kw kdeglobals General fixed "DepartureMono Nerd Font Mono,8.25,-1,5,400,0,0,0,0,0,0,0,1"
+    FM="DepartureMono Nerd Font Mono,8.25,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+    for k in font menuFont toolBarFont smallestReadableFont; do
+        kw kdeglobals General "$k" "$FS"
+    done
+    kw kdeglobals General fixed "$FM"
     kw kdeglobals WM activeFont "$FS"
 fi
 kw kwinrc org.kde.kdecoration2 ButtonsOnLeft ""
@@ -48,5 +54,5 @@ for cid, body in re.findall(r"^\[Containments\]\[(\d+)\]\n((?:[^\[\n].*\n|\n)*)"
                         "--group", cid, "--key", "lastScreen", m.group(1)], check=True)
 PY
 start_shell
-qdbus6 org.kde.KWin /KWin reconfigure 2>/dev/null || true
+reload_kwin
 echo "Mono Witch applied. Restore the previous layout with src/revert.sh."

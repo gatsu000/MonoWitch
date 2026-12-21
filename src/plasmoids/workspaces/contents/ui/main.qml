@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import org.kde.kirigami as Kirigami
 import QtQuick.Layouts
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
@@ -26,15 +27,11 @@ PlasmoidItem {
 
     function switchTo(num) {
         if (num < 1 || num > vdi.numberOfDesktops) return;
-        kwinExec.connectSource("qdbus6 org.kde.KWin /KWin setCurrentDesktop " + num);
+        kwinExec.connectSource("dbus-send --session --type=method_call --dest=org.kde.KWin /KWin org.kde.KWin.setCurrentDesktop int32:" + num);
     }
 
     function currentIndex() {
-        var ids = vdi.desktopIds;
-        for (let i = 0; i < ids.length; i++) {
-            if (ids[i] === vdi.currentDesktop) return i;
-        }
-        return 0;
+        return Math.max(0, vdi.desktopIds.indexOf(vdi.currentDesktop));
     }
 
     fullRepresentation: Item {
@@ -44,13 +41,13 @@ PlasmoidItem {
         Layout.maximumWidth: row.implicitWidth + 8
 
         WheelHandler {
+            // touchpads send many small steps: switch once per full notch (120)
+            property real turned: 0
             onWheel: (event) => {
-                var idx = root.currentIndex();
-                if (event.angleDelta.y > 0) {
-                    root.switchTo(idx);       // previous (1-based)
-                } else if (event.angleDelta.y < 0) {
-                    root.switchTo(idx + 2);   // next (1-based)
-                }
+                turned += event.angleDelta.y;
+                if (Math.abs(turned) < 120) return;
+                root.switchTo(root.currentIndex() + (turned > 0 ? 0 : 2));   // 1-based neighbors
+                turned = 0;
             }
         }
 
@@ -77,9 +74,11 @@ PlasmoidItem {
                         virtualDesktop: workspace.modelData
                     }
 
-                    width: 22
-                    height: 20
-                    radius: 0
+                    implicitWidth: 22
+                    implicitHeight: 20
+                    Accessible.role: Accessible.Button
+                    Accessible.name: vdi.desktopNames[index] || String(index + 1)
+                    Accessible.onPressAction: root.switchTo(index + 1)
                     color: active ? "#e8e8e8" : "#000000"
                     border.width: 1
                     border.color: active
@@ -89,7 +88,7 @@ PlasmoidItem {
                     Text {
                         anchors.centerIn: parent
                         text: workspace.index + 1
-                        font.family: MW.font
+                        font.family: Kirigami.Theme.defaultFont.family
                         font.pixelSize: MW.small
                         font.weight: workspace.active ? Font.Bold : Font.Normal
                         color: workspace.active ? "#000000" : (workspace.occupied ? "#e8e8e8" : "#8c8c8c")

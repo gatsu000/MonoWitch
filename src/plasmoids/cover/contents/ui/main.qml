@@ -9,7 +9,7 @@ PlasmoidItem {
     fullRepresentation: CoverView {
         Layout.minimumWidth: 160
         Layout.minimumHeight: 160
-        Layout.preferredWidth: 288
-        Layout.preferredHeight: 384
+        Layout.preferredWidth: 320
+        Layout.preferredHeight: 320
     }
 }

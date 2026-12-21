@@ -1,11 +1,10 @@
 import QtQuick
 import QtQuick.Layouts
 import org.kde.plasma.private.mpris as Mpris
-import org.kde.kirigami as Kirigami
 import "mw.js" as MW
 
 // Media card: cover on the left, title / artist / controls on the right,
-// a 2px progress line with times at the bottom. The cover keeps its colors.
+// a progress line with times at the bottom. Click the line to seek.
 Item {
     id: root
 
@@ -17,7 +16,8 @@ Item {
 
     function clock(us) {
         const s = Math.max(0, Math.floor((us || 0) / 1000000));
-        return Math.floor(s / 60) + ":" + MW.pad2(s % 60);
+        const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
+        return (h > 0 ? h + ":" + MW.pad2(m) : m) + ":" + MW.pad2(s % 60);
     }
 
     // MPRIS only pushes position on seeks; poll once a second while playing
@@ -28,19 +28,22 @@ Item {
         onTriggered: root.player.updatePosition()
     }
 
+    component Glyph: Text {
+        id: g
+        required property string label
+        signal clicked()
+        color: !enabled ? MW.edge : hover.hovered ? MW.ink : MW.dim
+        font.family: MW.font
+        font.pixelSize: MW.mid
+        Accessible.role: Accessible.Button
+        Accessible.name: label
+        Accessible.onPressAction: g.clicked()
+        HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
+        TapHandler { onTapped: g.clicked() }
+    }
+
     Card {
         anchors.fill: parent
-
-        component Glyph: Text {
-            id: g
-            signal clicked()
-            property bool active: true
-            color: !active ? MW.faint : hover.hovered ? MW.white : MW.ink
-            font.family: MW.font
-            font.pixelSize: MW.mid
-            HoverHandler { id: hover }
-            TapHandler { enabled: g.active; onTapped: g.clicked() }
-        }
 
         ColumnLayout {
             anchors.fill: parent
@@ -51,24 +54,11 @@ Item {
                 Layout.fillHeight: true
                 spacing: 14
 
-                Kirigami.ShadowedImage {
+                Artwork {
                     Layout.fillHeight: true
                     Layout.preferredWidth: height
                     radius: 12
-                    color: MW.pill
-                    source: root.player ? root.player.artUrl : ""
-                    fillMode: Image.PreserveAspectCrop
-                    sourceSize: Qt.size(width * 2, height * 2)
-                    asynchronous: true
-                    Image {
-                        anchors.centerIn: parent
-                        visible: !root.player || !root.player.artUrl
-                        source: "hat.svg"
-                        width: Math.floor(Math.min(parent.width, parent.height) / 32) * 16
-                        height: width
-                        smooth: false
-                        opacity: 0.75
-                    }
+                    player: root.player
                 }
 
                 ColumnLayout {
@@ -77,43 +67,38 @@ Item {
                     spacing: 4
 
                     Item { Layout.fillHeight: true }
-                    Text {
+                    Label {
                         Layout.fillWidth: true
                         horizontalAlignment: Text.AlignHCenter
-                        textFormat: Text.PlainText
                         text: root.player && root.player.track ? root.player.track : "no signal"
-                        elide: Text.ElideRight
-                        color: MW.ink
-                        font.family: MW.font
                         font.pixelSize: MW.mid
                     }
-                    Text {
+                    Label {
                         Layout.fillWidth: true
                         horizontalAlignment: Text.AlignHCenter
-                        textFormat: Text.PlainText
                         text: root.player ? (root.player.artist || root.player.identity || "") : ""
-                        elide: Text.ElideRight
                         color: MW.dim
-                        font.family: MW.font
-                        font.pixelSize: MW.small
                     }
                     RowLayout {
                         Layout.alignment: Qt.AlignHCenter
                         Layout.topMargin: 6
                         spacing: 22
                         Glyph {
+                            label: MW.tr("Previous", "Önceki")
                             text: MW.nerd ? String.fromCodePoint(0xF04AE) : "|◀"   // md skip-previous
-                            active: !!root.player && root.player.canGoPrevious
+                            enabled: !!root.player && root.player.canGoPrevious
                             onClicked: root.player.Previous()
                         }
                         Glyph {
+                            label: root.playing ? MW.tr("Pause", "Duraklat") : MW.tr("Play", "Oynat")
                             text: MW.nerd ? String.fromCodePoint(root.playing ? 0xF03E4 : 0xF040A) : (root.playing ? "Ⅱ" : "▶")   // pause / play
-                            active: !!root.player && (root.playing ? root.player.canPause : root.player.canPlay)
+                            enabled: !!root.player && (root.playing ? root.player.canPause : root.player.canPlay)
                             onClicked: root.player.PlayPause()
                         }
                         Glyph {
+                            label: MW.tr("Next", "Sonraki")
                             text: MW.nerd ? String.fromCodePoint(0xF04AD) : "▶|"   // md skip-next
-                            active: !!root.player && root.player.canGoNext
+                            enabled: !!root.player && root.player.canGoNext
                             onClicked: root.player.Next()
                         }
                     }
@@ -125,6 +110,7 @@ Item {
                 Layout.fillWidth: true
                 spacing: 3
                 Rectangle {
+                    id: bar
                     Layout.fillWidth: true
                     implicitHeight: 4
                     radius: 2
@@ -134,23 +120,32 @@ Item {
                         radius: 2
                         color: MW.ink
                         width: root.timed ? parent.width * Math.max(0, Math.min(1, root.player.position / root.player.length))
-                                          : root.player ? parent.width : 0
+                                          : root.playing ? parent.width : 0
+                    }
+                    // taller than the line, so it is easy to hit
+                    Item {
+                        anchors.fill: parent
+                        anchors.margins: -6
+                        enabled: root.timed && root.player.canSeek
+                        HoverHandler { cursorShape: Qt.PointingHandCursor }
+                        TapHandler {
+                            onTapped: point => {
+                                const x = Math.max(0, Math.min(bar.width, point.position.x - 6));
+                                root.player.position = Math.round(x / bar.width * root.player.length);
+                            }
+                        }
                     }
                 }
                 RowLayout {
                     Layout.fillWidth: true
-                    Text {
-                        text: root.clock(root.player ? root.player.position : 0)
+                    Label {
+                        text: root.player ? root.clock(root.player.position) : ""
                         color: MW.dim
-                        font.family: MW.font
-                        font.pixelSize: MW.small
                     }
                     Item { Layout.fillWidth: true }
-                    Text {
-                        text: root.timed ? root.clock(root.player.length) : root.player ? "LIVE" : ""
+                    Label {
+                        text: root.timed ? root.clock(root.player.length) : root.playing ? MW.tr("LIVE", "CANLI") : ""
                         color: MW.dim
-                        font.family: MW.font
-                        font.pixelSize: MW.small
                     }
                 }
             }

@@ -1,17 +1,11 @@
 #!/usr/bin/env python3
-"""Mono Witch — monochrome KDE Plasma 6 global theme generator.
+"""Build Mono Witch and install it for the current user.
 
-Builds and installs (user level, ~/.local/share):
-  plasma/desktoptheme/MonoWitch      square, 1px-bordered black Plasma style
-  aurorae/themes/MonoWitch           square black window decoration
-  icons/MonoWitch                    Pixora pixel icons (colored), Tela-circle-dark fallback
-  wallpapers/MonoWitch               grayscale pixel-art wallpaper
-  konsole/MonoWitch.*                terminal scheme + profile
-  plasma/plasmoids/org.monowitch.desktop.*     glass desktop cards and top-bar workspace switcher
-  plasma/look-and-feel/org.monowitch.desktop   global theme (layout, splash)
-  color-schemes/MonoWitch.colors
+Without arguments every step runs. Zed, btop and T3 Code themes are skipped
+when the app has no configuration directory; name the step to write one anyway.
 """
 import argparse
+import filecmp
 import gzip
 import json
 import os
@@ -25,9 +19,11 @@ HOME = Path.home()
 SHARE = Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local/share")
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config")
 DATA_DIRS = [SHARE, *map(Path, (os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":"))]
-SRC = HERE.parent / "sources"            # pixora, wall.png, plasmoids
-FONT = "DepartureMono Nerd Font"
-FONT_MONO = "DepartureMono Nerd Font Mono"
+SRC = HERE.parent / "sources"            # optional artwork: pixora, wall.png, live-wallpapers
+THEME = "org.monowitch.desktop"
+ZED = CONFIG / "zed/themes/MonoWitch.json"
+BTOP = CONFIG / "btop/themes/monowitch.theme"
+T3CODE = HOME / ".t3/userdata/themes/mono-witch.json"
 
 BG = "#000000"
 FG = "#e8e8e8"
@@ -37,9 +33,23 @@ LINE_LO = "#3a3a3a"   # inactive window border
 
 
 # ---------------------------------------------------------------- helpers
+def installed(path: str) -> bool:
+    return any((d / path).is_dir() for d in DATA_DIRS)
+
+
 def write(p: Path, text: str):
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(text)
+
+
+def write_metadata(root: Path, structure: str, plugin_id: str, description="", **extra):
+    """KPackage metadata. Extra keys land next to KPlugin, as Plasma expects."""
+    plugin = {"Authors": [{"Name": "Mono Witch contributors"}], "Id": plugin_id,
+              "License": "GPL-3.0-or-later", "Name": "Mono Witch", "Version": "1.0"}
+    if description:
+        plugin["Description"] = description
+    data = {"KPackageStructure": structure, "KPlugin": plugin, **extra}
+    write(root / "metadata.json", json.dumps(data, indent=2) + "\n")
 
 
 def write_svgz(p: Path, svg: str):
@@ -108,32 +118,12 @@ def solid_frame(path, edge, margins, center=BG, center_op=1.0, mask=True):
     write_svgz(path, s.svg())
 
 
-# ---------------------------------------------------------------- colors
-def install_colors():
-    dst = SHARE / "color-schemes/MonoWitch.colors"
-    dst.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy(HERE / "MonoWitch.colors", dst)
-
-
 # ---------------------------------------------------------------- plasma style
 def build_desktoptheme():
     root = SHARE / "plasma/desktoptheme/MonoWitch"
     shutil.rmtree(root, ignore_errors=True)
-    write(root / "metadata.json", """{
-  "KPackageStructure": "Plasma/Theme",
-  "KPlugin": {
-    "Authors": [{ "Name": "Mono Witch contributors" }],
-    "Category": "",
-    "Description": "Monochrome, square, 1px-bordered Plasma style",
-    "EnabledByDefault": true,
-    "Id": "MonoWitch",
-    "License": "GPL-3.0-or-later",
-    "Name": "Mono Witch",
-    "Version": "1.0"
-  },
-  "X-Plasma-API": "5.0"
-}
-""")
+    write_metadata(root, "Plasma/Theme", "MonoWitch", "Monochrome, square, 1px-bordered Plasma style",
+                   **{"X-Plasma-API": "5.0"})
     write(root / "plasmarc", "[ContrastEffect]\nenabled=false\n[BlurBehindEffect]\nenabled=false\n"
           "[AdaptiveTransparency]\nenabled=false\n")
     shutil.copy(HERE / "MonoWitch.colors", root / "colors")
@@ -168,6 +158,26 @@ def build_desktoptheme():
         s.frame(name + "-", center="#ffffff", center_op=op, edge="#ffffff",
                 edge_op=min(1, op * 2.5), margins=(4, 6, 4, 6))
     write_svgz(w / "viewitem.svgz", s.svg())
+
+    # buttons and text fields: square like everything else. Plasma draws focus and
+    # hover frames outside the control by their margins, so those have none.
+    s = Sheet()
+    m = (5, 7, 5, 7)
+    s.frame("normal-", center="#0a0a0a", edge=LINE_LO, margins=m)
+    s.frame("hover-", center="#ffffff", center_op=0.08, edge=LINE_HI)
+    s.frame("pressed-", center="#3a3a3a", edge=FG, margins=m)
+    s.frame("focus-", center=None, edge=FG)
+    s.frame("toolbutton-hover-", center="#ffffff", center_op=0.12, edge=LINE, margins=m)
+    s.frame("toolbutton-pressed-", center="#ffffff", center_op=0.24, edge=FG, margins=m)
+    s.frame("toolbutton-focus-", center=None, edge=FG)
+    write_svgz(w / "button.svgz", s.svg())
+
+    s = Sheet()
+    s.frame("base-", center="#0a0a0a", edge=LINE_LO, margins=m)
+    s.frame("hover-", center=None, edge=LINE)
+    s.frame("focus-", center=None, edge=FG)
+    s.frame("focusframe-", center=None, edge=FG)
+    write_svgz(w / "lineedit.svgz", s.svg())
 
 
 # ---------------------------------------------------------------- aurorae
@@ -212,58 +222,8 @@ def build_aurorae():
                         f'{g.format(c=c)}</g>')
         write(root / f"{name}.svg", svg_doc(100, 16, "\n".join(body)))
 
-    write(root / "MonoWitchrc", """[General]
-ActiveTextColor=232,232,232
-InactiveTextColor=110,110,110
-TitleAlignment=Left
-TitleVerticalAlignment=Center
-UseTextShadow=false
-Shadow=false
-Animation=0
-
-[Layout]
-BorderLeft=1
-BorderRight=1
-BorderBottom=1
-TitleEdgeTop=6
-TitleEdgeBottom=6
-TitleEdgeLeft=10
-TitleEdgeRight=8
-TitleBorderLeft=6
-TitleBorderRight=6
-TitleHeight=16
-ButtonWidth=16
-ButtonHeight=16
-ButtonSpacing=6
-ButtonMarginTop=0
-ExplicitButtonSpacer=8
-PaddingTop=0
-PaddingBottom=0
-PaddingRight=0
-PaddingLeft=0
-TitleEdgeTopMaximized=6
-TitleEdgeBottomMaximized=6
-TitleEdgeLeftMaximized=10
-TitleEdgeRightMaximized=8
-""")
-    write(root / "metadata.json", """{
-    "KPackageStructure": "KWin/Aurorae",
-    "KPlugin": {
-        "Authors": [{ "Name": "Mono Witch contributors" }],
-        "Category": "Plasma 6 Window Decorations",
-        "Description": "Square monochrome decoration",
-        "EnabledByDefault": true,
-        "Id": "MonoWitch",
-        "License": "GPL-3.0-or-later",
-        "Name": "Mono Witch",
-        "Version": "1.0"
-    }
-}
-""")
-    write(root / "metadata.desktop", "[Desktop Entry]\nName=Mono Witch\nComment=Square monochrome decoration\n"
-          "X-KDE-PluginInfo-Name=MonoWitch\nX-KDE-PluginInfo-Author=Mono Witch contributors\n"
-          "X-KDE-PluginInfo-Version=1.0\nX-KDE-PluginInfo-License=GPL-3.0-or-later\n"
-          "X-KDE-PluginInfo-EnabledByDefault=true\n")
+    for src in (HERE / "aurorae").iterdir():
+        install(src, root / src.name)
 
 
 # ---------------------------------------------------------------- icons
@@ -405,21 +365,16 @@ MaxSize=512
 
 # ---------------------------------------------------------------- wallpaper
 def install_live_wallpaper():
-    """Copy the animated wallpapers (sources/live-wallpapers, motionbgs.com HD)
-    into ~/.local/share and return the plugin's VideoUrls JSON ("" when the
-    Smart Video Wallpaper Reborn plugin is not installed)."""
-    plugin = "luisbocanegra.smart.video.wallpaper.reborn"
-    if not any((d / "plasma/wallpapers" / plugin).is_dir() for d in DATA_DIRS):
+    """Copy sources/live-wallpapers and return the VideoUrls setting of Smart Video
+    Wallpaper Reborn, or "" when the plugin or the videos are missing."""
+    if not installed("plasma/wallpapers/luisbocanegra.smart.video.wallpaper.reborn"):
         return ""
-    first = "musashi-dual-katana.1920x1080.mp4"   # animated wallhaven-21d6g9
     dst = SHARE / "wallpapers/MonoWitch-Live"
-    dst.mkdir(parents=True, exist_ok=True)
     videos = []
-    for src in sorted((SRC / "live-wallpapers").glob("*.mp4"),
-                      key=lambda f: (f.name != first, f.name)):
+    for src in sorted((SRC / "live-wallpapers").glob("*.mp4")):
+        dst.mkdir(parents=True, exist_ok=True)
         target = dst / src.name
-        if (not target.exists() or target.stat().st_size != src.stat().st_size
-                or target.stat().st_mtime_ns != src.stat().st_mtime_ns):
+        if not target.exists() or not filecmp.cmp(src, target):  # size and mtime first
             shutil.copy2(src, target)
         videos.append({"filename": target.as_uri(), "enabled": True,
                        "duration": 0, "customDuration": 0, "playbackRate": 0,
@@ -446,63 +401,49 @@ def build_wallpaper():
     im.save(img_dir / "3840x2160.png")
     im.resize((1920, 1080), Image.Resampling.LANCZOS).save(img_dir / "1920x1080.png")
     im.resize((480, 270), Image.Resampling.LANCZOS).save(root / "contents/screenshot.png")
-    write(root / "metadata.json", """{
-  "KPackageStructure": "Wallpaper/Images",
-  "KPlugin": {
-    "Authors": [{ "Name": "Mono Witch contributors" }],
-    "Id": "MonoWitch",
-    "License": "GPL-3.0-or-later",
-    "Name": "Mono Witch"
-  }
-}
-""")
+    write_metadata(root, "Wallpaper/Images", "MonoWitch")
     return img_dir / "3840x2160.png"
 
 
-# ---------------------------------------------------------------- konsole
-def build_konsole():
-    k = SHARE / "konsole"
-    cs = ["[General]", "Description=Mono Witch", "Opacity=0.92", "Blur=false", ""]
-    def c(name, rgb):
-        cs.extend([f"[{name}]", f"Color={rgb}", ""])
-    c("Background", "0,0,0")
-    c("BackgroundIntense", "20,20,20")
-    c("BackgroundFaint", "0,0,0")
-    c("Foreground", "232,232,232")
-    c("ForegroundIntense", "255,255,255")
-    c("ForegroundFaint", "150,150,150")
-    pal = ["30,30,30", "200,200,200", "170,170,170", "220,220,220",
-           "140,140,140", "190,190,190", "160,160,160", "232,232,232"]
-    pali = ["88,88,88", "240,240,240", "210,210,210", "255,255,255",
-            "180,180,180", "225,225,225", "200,200,200", "255,255,255"]
-    for i in range(8):
-        c(f"Color{i}", pal[i])
-        c(f"Color{i}Intense", pali[i])
-        c(f"Color{i}Faint", pal[i])
-    write(k / "MonoWitch.colorscheme", "\n".join(cs))
-    write(k / "MonoWitch.profile", f"""[Appearance]
-ColorScheme=MonoWitch
-Font={FONT_MONO},12,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+# ---------------------------------------------------------------- static themes
+def install(src: Path, dst: Path):
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(src, dst)
 
-[General]
-Name=MonoWitch
-Parent=FALLBACK/
-TerminalMargin=12
 
-[Scrolling]
-ScrollBarPosition=2
-""")
+def install_colors():
+    install(HERE / "MonoWitch.colors", SHARE / "color-schemes/MonoWitch.colors")
+
+
+def install_konsole():
+    for src in (HERE / "konsole").iterdir():
+        install(src, SHARE / "konsole" / src.name)
+
+
+def install_zed():
+    install(HERE / "apps/zed.json", ZED)
+
+
+def install_btop():
+    install(HERE / "apps/btop.theme", BTOP)
+
+
+def install_t3code():
+    # T3 Code reads one JSON file. The stylesheet stays separate here so it can be edited as CSS.
+    theme = json.loads((HERE / "apps/t3code.json").read_text())
+    theme["css"] = (HERE / "apps/t3code.css").read_text().rstrip("\n")
+    write(T3CODE, json.dumps(theme, indent=2) + "\n")
 
 
 # ---------------------------------------------------------------- desktop cards
-WIDGETS = ("calendar", "clock", "weather", "media", "cover", "workspaces")
+WIDGETS = ("calendar", "clock", "weather", "media", "cover", "resources", "workspaces", "fonts")
 
 
 def build_widgets():
     """Mono Witch glass cards: each package gets the shared Card.qml and mw.js."""
     src = HERE / "plasmoids"
     for name in WIDGETS:
-        dst = SHARE / f"plasma/plasmoids/org.monowitch.desktop.{name}"
+        dst = SHARE / f"plasma/plasmoids/{THEME}.{name}"
         shutil.rmtree(dst, ignore_errors=True)
         shutil.copytree(src / name, dst)
         if name in ("media", "cover"):
@@ -512,46 +453,36 @@ def build_widgets():
 
 
 # ---------------------------------------------------------------- global theme
-def weather_station(*, panel_only=False):
-    """Keep the weather location across re-layouts: read it from the current
-    Mono Witch weather card ([General]) or a stock weather widget ([WeatherStation])."""
+WEATHER_KEYS = ("provider", "placeInfo", "placeDisplayName")
+
+
+def weather_station():
+    """Carry the weather location over to a new layout: the panel widget's
+    [WeatherStation] group first, then a Mono Witch card's [General] group."""
     rc = CONFIG / "plasma-org.kde.plasma.desktop-appletsrc"
     if not rc.is_file():
         return {}
-    groups = ("[WeatherStation]",) if panel_only else ("[WeatherStation]", "[General]")
     group, found = "", {}
     for line in rc.read_text(errors="ignore").splitlines():
         if line.startswith("["):
             group = line
             continue
         key, _, val = line.partition("=")
-        if key in ("provider", "placeInfo", "placeDisplayName") and val and group.endswith(groups):
+        if key in WEATHER_KEYS and val and group.endswith(("[WeatherStation]", "[General]")):
             found.setdefault(group, {})[key] = val
     for group in sorted(found, key=lambda g: not g.endswith("[WeatherStation]")):
-        kv = found[group]
-        if kv.get("provider") and kv.get("placeInfo"):
-            return {key: kv.get(key, "") for key in ("provider", "placeInfo", "placeDisplayName")}
+        if found[group].get("provider") and found[group].get("placeInfo"):
+            return found[group]
     return {}
 
 
 def build_lookandfeel(wall: Path):
-    root = SHARE / "plasma/look-and-feel/org.monowitch.desktop"
+    root = SHARE / "plasma/look-and-feel" / THEME
     shutil.rmtree(root, ignore_errors=True)
     c = root / "contents"
-    write(root / "metadata.json", """{
-  "KPackageStructure": "Plasma/LookAndFeel",
-  "KPlugin": {
-    "Authors": [{ "Name": "Mono Witch contributors" }],
-    "Category": "",
-    "Description": "Monochrome pixel desktop: top bar, floating bottom dock, Pixora pixel icons",
-    "Id": "org.monowitch.desktop",
-    "License": "GPL-3.0-or-later",
-    "Name": "Mono Witch",
-    "Version": "1.0"
-  },
-  "X-Plasma-APIVersion": "2"
-}
-""")
+    write_metadata(root, "Plasma/LookAndFeel", THEME,
+                   "Monochrome pixel desktop with a top bar, a floating dock and glass cards",
+                   **{"X-Plasma-APIVersion": "2"})
     defaults = """[kdeglobals][KDE]
 widgetStyle=Breeze
 
@@ -564,9 +495,6 @@ Theme=MonoWitch
 [plasmarc][Theme]
 name=MonoWitch
 
-[kcminputrc][Mouse]
-cursorTheme=capitaine-cursors-light
-
 [kwinrc][org.kde.kdecoration2]
 library=org.kde.kwin.aurorae
 theme=__aurorae__svg__MonoWitch
@@ -574,8 +502,8 @@ theme=__aurorae__svg__MonoWitch
 [ksplashrc][KSplash]
 Theme=org.monowitch.desktop
 """
-    if not any((d / "icons/capitaine-cursors-light").is_dir() for d in DATA_DIRS):
-        defaults = defaults.replace("[kcminputrc][Mouse]\ncursorTheme=capitaine-cursors-light\n", "")
+    if installed("icons/capitaine-cursors-light"):
+        defaults += "\n[kcminputrc][Mouse]\ncursorTheme=capitaine-cursors-light\n"
     write(c / "defaults", defaults)
     station = weather_station()
     layout = (HERE / "layout.js").read_text()
@@ -584,11 +512,13 @@ Theme=org.monowitch.desktop
         "wallpaper": wall.as_uri(),
         "slides": str(slides) + "/" if slides.is_dir() and any(slides.iterdir()) else "",
         "live": install_live_wallpaper(),
-        "weather": {k: station.get(k, "") for k in ("provider", "placeInfo", "placeDisplayName")},
-        "music": any((d / "plasma/plasmoids/plasmusic-toolbar").is_dir() for d in DATA_DIRS),
-        "visualizer": bool(shutil.which("cava")) and any(
-            (d / "plasma/plasmoids/luisbocanegra.audio.visualizer").is_dir() for d in DATA_DIRS),
-        "terminal": "applications:kitty.desktop," if shutil.which("kitty") else "",
+        "weather": {k: station.get(k, "") for k in WEATHER_KEYS},
+        "music": installed("plasma/plasmoids/plasmusic-toolbar"),
+        "visualizer": bool(shutil.which("cava")) and installed("plasma/plasmoids/luisbocanegra.audio.visualizer"),
+        "launchers": [*(f"applications:{desktop}.desktop" for command, desktop in
+                        (("kitty", "kitty"), ("konsole", "org.kde.konsole")) if shutil.which(command))][:1]
+        + ["preferred://filemanager", "preferred://browser", "applications:systemsettings.desktop"]
+        + ["applications:t3code.desktop"] * bool(shutil.which("t3code")),
     }
     layout = layout.replace("/* OPTIONS */ {}", json.dumps(options))
     # Generated layouts may contain a weather station and absolute local paths.
@@ -606,18 +536,57 @@ Theme=org.monowitch.desktop
         im.save(c / "previews/fullscreenpreview.jpg", quality=88)
 
 
-if __name__ == "__main__":
-    tasks = {"colors": install_colors, "plasma": build_desktoptheme, "aurorae": build_aurorae,
-             "icons": build_icons, "konsole": build_konsole, "widgets": build_widgets,
-             "laf": lambda: build_lookandfeel(build_wallpaper())}
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("steps", nargs="*", metavar="STEP", help=", ".join(tasks))
-    steps = parser.parse_args().steps or list(tasks)
-    for step in steps:
-        if step not in tasks:
+# ---------------------------------------------------------------- uninstall
+def uninstall():
+    """Remove what the steps above install. Artwork you added yourself stays."""
+    active = {f"LookAndFeelPackage={THEME}", "ColorScheme=MonoWitch", "Theme=MonoWitch", "name=MonoWitch"}
+    if any(active & set((CONFIG / name).read_text(errors="ignore").splitlines())
+           for name in ("kdeglobals", "plasmarc") if (CONFIG / name).is_file()):
+        raise SystemExit("Mono Witch is active. Run src/revert.sh or choose another global theme first.")
+    paths = [SHARE / "plasma/desktoptheme/MonoWitch", SHARE / "aurorae/themes/MonoWitch",
+             SHARE / "icons/MonoWitch", SHARE / "wallpapers/MonoWitch", SHARE / "wallpapers/MonoWitch-Live",
+             SHARE / "color-schemes/MonoWitch.colors", SHARE / "plasma/look-and-feel" / THEME,
+             *(SHARE / "konsole" / f.name for f in (HERE / "konsole").iterdir()),
+             *(SHARE / f"plasma/plasmoids/{THEME}.{name}" for name in WIDGETS), ZED, BTOP, T3CODE]
+    for path in paths:
+        if path.is_dir() and not path.is_symlink():
+            shutil.rmtree(path)
+        elif path.exists() or path.is_symlink():
+            path.unlink()
+        else:
+            continue
+        print(f"removed {path}")
+
+
+STEPS = {"colors": install_colors, "plasma": build_desktoptheme, "aurorae": build_aurorae,
+         "icons": build_icons, "konsole": install_konsole, "zed": install_zed, "btop": install_btop,
+         "t3code": install_t3code, "widgets": build_widgets,
+         "laf": lambda: build_lookandfeel(build_wallpaper())}
+# app themes: only by default when the app's configuration directory exists
+APPS = {"zed": ZED.parents[1], "btop": BTOP.parents[1], "t3code": T3CODE.parents[1]}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("steps", nargs="*", metavar="STEP", help=", ".join(STEPS))
+    parser.add_argument("--uninstall", action="store_true", help="remove every installed Mono Witch file")
+    args = parser.parse_args()
+    for step in args.steps:
+        if step not in STEPS:
             parser.error(f"unknown step: {step}")
     if not SHARE.is_absolute() or not CONFIG.is_absolute():
         parser.error("XDG paths must be absolute")
-    for step in dict.fromkeys(steps):
-        tasks[step]()
+    if args.uninstall:
+        if args.steps:
+            parser.error("--uninstall takes no steps")
+        return uninstall()
+    for step in dict.fromkeys(args.steps or STEPS):
+        if not args.steps and step in APPS and not APPS[step].is_dir():
+            print(f"{step} skipped (not installed)")
+            continue
+        STEPS[step]()
         print(f"{step} ok")
+
+
+if __name__ == "__main__":
+    main()

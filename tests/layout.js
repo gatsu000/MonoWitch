@@ -5,7 +5,7 @@ const vm = require("node:vm");
 const script = fs.readFileSync(process.argv[2], "utf8");
 
 for (const [width, height, expected] of [
-    [1920, 1080, 5], [1366, 768, 5], [1280, 720, 5], [1024, 600, 4], [800, 600, 3],
+    [1920, 1080, 6], [1366, 768, 6], [1280, 720, 6], [1024, 600, 5], [800, 600, 3],
 ]) {
     const panels = [];
     class Container {
@@ -28,11 +28,19 @@ for (const [width, height, expected] of [
         Panel: class extends Container { constructor() { super(); panels.push(this); } },
     }, { timeout: 2000 });
     assert.deepEqual(panels.map(p => p.config.mwScreen), [0, 0, 1, 1]);
+    for (const panel of panels) {
+        const switches = panel.widgets.filter(w => w.name === "org.monowitch.desktop.fonts");
+        assert.equal(switches.length, panel.location === "top" ? 1 : 0);
+        if (panel.location === "bottom") {
+            const tasks = panel.widgets.find(w => w.name === "org.kde.plasma.icontasks");
+            assert.match(tasks.config.launchers, /^(applications:[^,]+,)?preferred:\/\/filemanager,preferred:\/\/browser,/);
+        }
+    }
     assert.equal(desks[1].widgets.length, 0);
     assert.equal(desks[0].wallpaperPlugin, "org.kde.image");
     assert.equal(desks[0].widgets.length, expected);
     for (const card of desks[0].widgets) {
-        assert(card.x + card.w <= width && card.y + card.h <= height - 64);
+        assert(card.x + card.w <= width && card.y + card.h <= height - 30 - 64);
         for (const other of desks[0].widgets) {
             if (card === other) continue;
             assert(card.x + card.w <= other.x || other.x + other.w <= card.x ||

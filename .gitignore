@@ -1,39 +1,13 @@
-# Publish only theme source, documentation and tests. Local assets stay private.
+# Only source, documentation and tests are published. Everything else in the
+# checkout root (artwork, backups, installed copies) stays private.
 /*
 !/.gitignore
+!/LICENSE
 !/README.md
 !/docs/
 !/src/
 !/tests/
-/docs/*
-!/docs/preview.png
-!/docs/compact.png
-!/docs/clock-weather.png
-!/docs/media.png
-!/docs/splash.png
-!/docs/konsole.png
-!/docs/moonrise-4k.png
-/src/*
-!/src/gen.py
-!/src/night.py
-!/src/workspaces.py
-!/src/weather.py
-!/src/apply.sh
-!/src/revert.sh
-!/src/session.sh
-!/src/layout.js
-!/src/hat.svg
-!/src/Splash.qml
-!/src/MonoWitch.colors
-!/src/plasmoids/
-/src/plasmoids/*
-!/src/plasmoids/calendar/
-!/src/plasmoids/clock/
-!/src/plasmoids/common/
-!/src/plasmoids/cover/
-!/src/plasmoids/media/
-!/src/plasmoids/weather/
-!/src/plasmoids/workspaces/
+/src/plasmoids/limits/
 
 .env
 .env.*

@@ -2,7 +2,7 @@
 # Restore the KDE config that existed before Mono Witch.
 set -euo pipefail
 source "$(dirname -- "$0")/session.sh"
-[[ $# -le 1 ]] || fail "Usage: ./revert.sh [snapshot-directory]"
+[[ $# -le 1 ]] || fail "Usage: src/revert.sh [snapshot-directory]"
 check_session
 if [[ $# == 1 ]]; then
     saved=$1
@@ -25,5 +25,5 @@ for file in "${files[@]}"; do
     fi
 done
 start_shell
-qdbus6 org.kde.KWin /KWin reconfigure 2>/dev/null || true
+reload_kwin
 echo "Restored $saved. Sign out and back in to reload all settings."

@@ -4,7 +4,7 @@ import QtQuick.Layouts
 import org.kde.plasma.workspace.calendar as PlasmaCalendar
 import "mw.js" as MW
 
-// Calendar card: agenda (this week / upcoming) on the left, month grid on the
+// Calendar card: agenda (next 7 days / later) on the left, month grid on the
 // right. Events come from the Plasma calendar plugins (moon phases, holidays).
 Item {
     id: root
@@ -14,6 +14,12 @@ Item {
     property var thisWeek: []
     property var upcoming: []
     property var eventDays: ({})
+
+    // JavaScript upper-cases the Turkish i without its dot
+    readonly property string monthName: {
+        const name = Qt.locale().standaloneMonthName(today.getMonth());
+        return MW.tr(name, name.replace(/i/g, "İ")).toUpperCase();
+    }
 
     function dayKey(d) {
         return d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate();
@@ -110,10 +116,8 @@ Item {
                 Layout.maximumWidth: 170
                 spacing: 6
 
-                component Heading: Text {
+                component Heading: Label {
                     color: MW.dim
-                    font.family: MW.font
-                    font.pixelSize: MW.small
                     font.capitalization: Font.AllUppercase
                 }
 
@@ -132,48 +136,39 @@ Item {
                         height: parent.height - 10
                         color: MW.ink
                     }
-                    Text {
+                    Label {
                         anchors.left: parent.left
                         anchors.leftMargin: 16
                         anchors.right: when.left
                         anchors.rightMargin: 6
                         anchors.verticalCenter: parent.verticalCenter
                         text: eventRow.modelData.title
-                        elide: Text.ElideRight
                         color: MW.ink
-                        font.family: MW.font
-                        font.pixelSize: MW.small
                     }
-                    Text {
+                    Label {
                         id: when
                         anchors.right: parent.right
                         anchors.rightMargin: 8
                         anchors.verticalCenter: parent.verticalCenter
                         text: Qt.locale().toString(eventRow.modelData.date, "ddd d")
                         color: MW.dim
-                        font.family: MW.font
-                        font.pixelSize: MW.small
                     }
                 }
 
-                Heading { text: MW.tr() ? "Bu hafta" : "This week" }
+                Heading { text: MW.tr("Next 7 days", "7 gün") }
                 Repeater { model: root.thisWeek; delegate: EventRow {} }
-                Text {
+                Label {
                     visible: root.thisWeek.length === 0
-                    text: MW.tr() ? "etkinlik yok" : "nothing"
+                    text: MW.tr("nothing", "etkinlik yok")
                     color: MW.faint
-                    font.family: MW.font
-                    font.pixelSize: MW.small
                 }
                 Item { implicitHeight: 4 }
-                Heading { text: MW.tr() ? "Yaklaşan" : "Upcoming" }
+                Heading { text: MW.tr("Later", "Sonra") }
                 Repeater { model: root.upcoming; delegate: EventRow {} }
-                Text {
+                Label {
                     visible: root.upcoming.length === 0
-                    text: MW.tr() ? "etkinlik yok" : "nothing"
+                    text: MW.tr("nothing", "etkinlik yok")
                     color: MW.faint
-                    font.family: MW.font
-                    font.pixelSize: MW.small
                 }
                 Item { Layout.fillHeight: true }
             }
@@ -184,11 +179,9 @@ Item {
                 Layout.fillHeight: true
                 spacing: 2
 
-                Text {
-                    text: Qt.locale().toString(root.today, "MMMM").toUpperCase()
+                Label {
+                    text: root.monthName
                     color: MW.ink
-                    font.family: MW.font
-                    font.pixelSize: MW.small
                     Layout.bottomMargin: 4
                 }
 
@@ -201,14 +194,12 @@ Item {
 
                     Repeater {
                         model: 7
-                        Text {
+                        Label {
                             required property int index
                             Layout.fillWidth: true
                             horizontalAlignment: Text.AlignHCenter
                             text: Qt.locale().dayName((Qt.locale().firstDayOfWeek + index) % 7, Locale.NarrowFormat)
                             color: MW.dim
-                            font.family: MW.font
-                            font.pixelSize: MW.small
                         }
                     }
 
@@ -230,12 +221,10 @@ Item {
                                 radius: 11
                                 color: parent.isToday ? MW.ink : "transparent"
                             }
-                            Text {
+                            Label {
                                 anchors.centerIn: parent
                                 text: parent.day.getDate()
                                 color: parent.isToday ? "#000000" : parent.inMonth ? MW.ink : MW.faint
-                                font.family: MW.font
-                                font.pixelSize: MW.small
                             }
                             Rectangle {
                                 visible: parent.hasEvent && !parent.isToday

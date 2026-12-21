@@ -53,8 +53,27 @@ Item {
     onVisibleChanged: queueCapture()
     onWidthChanged: queueCapture()
     onHeightChanged: queueCapture()
-    Component.onCompleted: {
-        backdrop = findBackdrop();
+
+    // A card added to a running desktop is created before it is placed on the
+    // containment, so look again until the wallpaper is within reach.
+    Timer {
+        property int tries: 0
+        interval: 250
+        running: !card.backdrop && tries < 40
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: {
+            tries++;
+            card.connectBackdrop();
+        }
+    }
+
+    function connectBackdrop() {
+        const found = findBackdrop();
+        if (!found) {
+            return;
+        }
+        backdrop = found;
         // a widget move changes an ancestor's x/y, never the card's own
         for (let a = card.parent; a && a !== backdrop; a = a.parent) {
             a.xChanged.connect(queueCapture);

@@ -2,12 +2,14 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import "mw.js" as MW
 
-// Clock card: H:MM in the middle, 60 second ticks along the card
+// Clock card: hours and minutes in the middle, 60 second ticks along the card
 // edge. Ticks up to the current second are lit. One repaint per second.
 Item {
     id: root
 
     property date now: new Date()
+    readonly property bool twelveHour: /ap/i.test(Qt.locale().timeFormat(Locale.ShortFormat))
+    readonly property int hours: twelveHour ? (now.getHours() + 11) % 12 + 1 : now.getHours()
 
     Timer {
         interval: 1000
@@ -47,15 +49,14 @@ Item {
                     radius: 1
                     x: (ring.width - s) / 2 + Math.round(px - (edge === 1 ? len : edge === 3 ? 0 : 1))
                     y: (ring.height - s) / 2 + Math.round(py - (edge === 2 ? len : edge === 0 ? 0 : 1))
-                    color: index <= ring.sec ? (major ? MW.white : MW.ink) : (major ? MW.faint : MW.edge)
+                    color: index <= ring.sec ? MW.ink : (major ? MW.faint : MW.edge)
                 }
             }
 
-            Text {
+            Label {
                 anchors.centerIn: parent
-                text: root.now.getHours() + ":" + MW.pad2(root.now.getMinutes())
-                color: MW.ink
-                font.family: MW.font
+                text: root.hours + ":" + MW.pad2(root.now.getMinutes())
+                elide: Text.ElideNone
                 width: ring.width - 28
                 horizontalAlignment: Text.AlignHCenter
                 fontSizeMode: Text.Fit

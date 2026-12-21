@@ -1,0 +1,13 @@
+{
+    "KPackageStructure": "KWin/Aurorae",
+    "KPlugin": {
+        "Authors": [{ "Name": "Mono Witch contributors" }],
+        "Category": "Plasma 6 Window Decorations",
+        "Description": "Square monochrome decoration",
+        "EnabledByDefault": true,
+        "Id": "MonoWitch",
+        "License": "GPL-3.0-or-later",
+        "Name": "Mono Witch",
+        "Version": "1.0"
+    }
+}
