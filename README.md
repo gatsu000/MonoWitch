@@ -60,9 +60,9 @@ Use a regular desktop account. You need Plasma 6, Breeze, Aurorae, Python 3.10+ 
 
 On Arch-based systems with Plasma already installed, install the Python dependencies with `sudo pacman -S python-pillow python-dbus`. The D-Bus bindings are only needed for the optional workspace command.
 
-Run from the checkout root.
-
 ```bash
+git clone https://github.com/gatsu000/MonoWitch.git
+cd MonoWitch
 python3 src/gen.py
 ```
 
@@ -130,6 +130,6 @@ Shared card parts live in [common](src/plasmoids/common): colors and sizes in [m
 
 ## Privacy and attribution
 
-Only publish the source checkout. **Keep generated layouts, snapshots and personal media private.** Generated layouts can contain local paths and the selected weather station. Weather providers receive your city search and forecast requests through Plasma. The trailer, desktop and Konsole images come from a temporary Plasma session, and the card and splash previews are isolated Qt renders. Weather, playback and system readings are sample data. The trailer music was made for this project.
+If you fork this repository, publish only the source checkout. **Keep generated layouts, snapshots and personal media private.** Generated layouts can contain local paths and the selected weather station. Weather providers receive your city search and forecast requests through Plasma. The trailer, desktop and Konsole images come from a temporary Plasma session, and the card and splash previews are isolated Qt renders. Weather, playback and system readings are sample data. The trailer music was made for this project.
 
 Optional fonts, icon packs, media and third-party widgets are separate downloads. Their respective licenses apply. The trailer and desktop screenshot show Pixora icons, some of them recolored, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Mono Witch is licensed under [GPL-3.0-or-later](LICENSE).

@@ -1,6 +1,7 @@
 # Only source, documentation and tests are published. Everything else in the
-# checkout root (artwork, backups, installed copies) stays private.
+# checkout root (artwork, backups, installed copies, video projects) stays private.
 /*
+/videos/
 !/.gitignore
 !/LICENSE
 !/README.md
