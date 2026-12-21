@@ -1,4 +1,6 @@
 .pragma library
+// SPDX-FileCopyrightText: 2026 Mono Witch contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Mono Witch glass tokens, shared by every desktop card
 var ink = "#ffffff";
 var dim = "#c4ffffff";    // white at 0.77

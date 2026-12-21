@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Mono Witch contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Mono Witch layout
 //   top bar  : workspaces · weather · window list | audio visualizer | fonts · tray · clock · logout
 //   bottom   : floating dock — start menu (Meta key) · music · tasks · show desktop

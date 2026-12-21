@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 Mono Witch contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Restore the KDE config that existed before Mono Witch.
 set -euo pipefail
 source "$(dirname -- "$0")/session.sh"

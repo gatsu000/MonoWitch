@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Mono Witch contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
 [General]
 ActiveTextColor=232,232,232
 InactiveTextColor=110,110,110

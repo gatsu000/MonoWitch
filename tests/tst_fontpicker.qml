@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Mono Witch contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
 import "../plasmoids/org.monowitch.desktop.fonts/contents/ui"
 import QtQuick
 import QtTest

@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Mono Witch contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Numbered workspaces for KDE Plasma 6.
 
 Creates the desktops in one row, then binds Meta+1…9 to switch and

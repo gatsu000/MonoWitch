@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Mono Witch contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Draw the default pixel landscape without downloading artwork."""
 import math
 import random

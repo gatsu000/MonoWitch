@@ -1,3 +1,5 @@
+# SPDX-FileCopyrightText: 2026 Mono Witch contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Exercise a clean checkout without touching a desktop session."""
 
 import gzip
@@ -54,7 +56,8 @@ class ThemeTests(unittest.TestCase):
             self.assertEqual(wall.size, (3840, 2160))
 
     def test_metadata(self):
-        categories = {"Date and Time", "Environment and Weather", "Multimedia", "System Information", "Windows and Tasks"}
+        categories = {"Date and Time", "Environment and Weather", "Multimedia", "System Information", "Utilities",
+                      "Windows and Tasks"}
         for package in (self.share / "plasma/plasmoids").iterdir():
             data = json.loads((package / "metadata.json").read_text())
             self.assertEqual(data["KPackageStructure"], "Plasma/Applet")
@@ -70,6 +73,8 @@ class ThemeTests(unittest.TestCase):
             self.assertEqual(data["KPackageStructure"], structure)
             self.assertEqual(data["KPlugin"]["Id"], plugin_id)
             self.assertEqual(data["KPlugin"]["License"], "GPL-3.0-or-later")
+        versions = {json.loads(p.read_text())["KPlugin"]["Version"] for p in self.share.rglob("metadata.json")}
+        self.assertEqual(len(versions), 1, versions)
         theme = json.loads((self.share / "plasma/desktoptheme/MonoWitch/metadata.json").read_text())
         self.assertEqual(theme["X-Plasma-API"], "5.0")
         laf = self.share / f"plasma/look-and-feel/{THEME}/contents"

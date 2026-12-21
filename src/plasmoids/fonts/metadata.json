@@ -2,13 +2,15 @@
   "KPackageStructure": "Plasma/Applet",
   "KPlugin": {
     "Authors": [{ "Name": "Mono Witch contributors" }],
-    "Category": "Windows and Tasks",
+    "BugReportUrl": "https://github.com/gatsu000/MonoWitch/issues",
+    "Category": "Utilities",
     "Description": "Switch between pixel and readable desktop fonts",
     "Icon": "preferences-desktop-font",
     "Id": "org.monowitch.desktop.fonts",
     "License": "GPL-3.0-or-later",
     "Name": "Mono Witch Fonts",
-    "Version": "1.0"
+    "Version": "1.1",
+    "Website": "https://github.com/gatsu000/MonoWitch"
   },
   "X-Plasma-API-Minimum-Version": "6.0"
 }

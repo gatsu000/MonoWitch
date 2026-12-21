@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Mono Witch contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Exercise the generated script with Plasma's layout calls replaced by recorders.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

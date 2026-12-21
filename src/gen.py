@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Mono Witch contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Build Mono Witch and install it for the current user.
 
 Without arguments every step runs. Zed, btop and T3 Code themes are skipped
@@ -9,6 +11,7 @@ import filecmp
 import gzip
 import json
 import os
+import platform
 import re
 import shutil
 import subprocess
@@ -21,6 +24,8 @@ CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config")
 DATA_DIRS = [SHARE, *map(Path, (os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":"))]
 SRC = HERE.parent / "sources"            # optional artwork: pixora, wall.png, live-wallpapers
 THEME = "org.monowitch.desktop"
+VERSION = "1.1"  # Plasma refreshes its SVG cache when the style version changes
+WEBSITE = "https://github.com/gatsu000/MonoWitch"
 ZED = CONFIG / "zed/themes/MonoWitch.json"
 BTOP = CONFIG / "btop/themes/monowitch.theme"
 T3CODE = HOME / ".t3/userdata/themes/mono-witch.json"
@@ -37,6 +42,13 @@ def installed(path: str) -> bool:
     return any((d / path).is_dir() for d in DATA_DIRS)
 
 
+def distribution() -> str:
+    try:
+        return platform.freedesktop_os_release().get("ID", "")
+    except OSError:
+        return ""
+
+
 def write(p: Path, text: str):
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(text)
@@ -45,7 +57,8 @@ def write(p: Path, text: str):
 def write_metadata(root: Path, structure: str, plugin_id: str, description="", **extra):
     """KPackage metadata. Extra keys land next to KPlugin, as Plasma expects."""
     plugin = {"Authors": [{"Name": "Mono Witch contributors"}], "Id": plugin_id,
-              "License": "GPL-3.0-or-later", "Name": "Mono Witch", "Version": "1.0"}
+              "License": "GPL-3.0-or-later", "Name": "Mono Witch", "Version": VERSION,
+              "Website": WEBSITE, "BugReportUrl": WEBSITE + "/issues"}
     if description:
         plugin["Description"] = description
     data = {"KPackageStructure": structure, "KPlugin": plugin, **extra}
@@ -354,10 +367,11 @@ MaxSize=512
     # launcher icon: pixel witch hat
     hat = (HERE / "hat.svg").read_text()
     (main / "scalable/apps/monowitch-hat.svg").write_text(hat)
-    # start button: Pixora's pixel CachyOS logo. distributor-logo/ is not in
-    # index.theme Directories, so it gets a name lookup can reach.
+    # start button: the hat, or Pixora's pixel logo on CachyOS. distributor-logo/ is
+    # not in index.theme Directories, so it gets a name lookup can reach.
     logo = main / "scalable/distributor-logo/distributor-logo-cachy.svg"
-    shutil.copy(logo if logo.is_file() else HERE / "hat.svg", main / "scalable/apps/monowitch-start.svg")
+    start = logo if logo.is_file() and distribution() == "cachyos" else HERE / "hat.svg"
+    shutil.copy(start, main / "scalable/apps/monowitch-start.svg")
     if shutil.which("gtk-update-icon-cache"):
         subprocess.run(["gtk-update-icon-cache", "-f", "-q", "-t", str(main)], check=False)
 
@@ -501,6 +515,9 @@ theme=__aurorae__svg__MonoWitch
 
 [ksplashrc][KSplash]
 Theme=org.monowitch.desktop
+
+[Wallpaper]
+Image=MonoWitch
 """
     if installed("icons/capitaine-cursors-light"):
         defaults += "\n[kcminputrc][Mouse]\ncursorTheme=capitaine-cursors-light\n"

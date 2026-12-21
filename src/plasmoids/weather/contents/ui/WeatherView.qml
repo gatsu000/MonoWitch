@@ -1,3 +1,5 @@
+// SPDX-FileCopyrightText: 2026 Mono Witch contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
 import QtQuick
 import QtQuick.Layouts
 import org.kde.plasma.plasma5support as P5Support

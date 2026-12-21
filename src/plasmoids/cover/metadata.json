@@ -2,13 +2,15 @@
   "KPackageStructure": "Plasma/Applet",
   "KPlugin": {
     "Authors": [{ "Name": "Mono Witch contributors" }],
+    "BugReportUrl": "https://github.com/gatsu000/MonoWitch/issues",
     "Category": "Multimedia",
     "Description": "Large cover of the playing track",
     "Icon": "monowitch-hat",
     "Id": "org.monowitch.desktop.cover",
     "License": "GPL-3.0-or-later",
     "Name": "Mono Witch Cover",
-    "Version": "1.0"
+    "Version": "1.1",
+    "Website": "https://github.com/gatsu000/MonoWitch"
   },
   "X-Plasma-API-Minimum-Version": "6.0"
 }
