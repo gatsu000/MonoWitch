@@ -197,6 +197,12 @@ input::placeholder { color: #949494 !important; }
 }
 #Desktop_PanelContainer_Id :is(h1, h2, a, span)[data-encore-id="text"],
 #Desktop_PanelContainer_Id a { text-shadow: 0 0 2px #000, 0 0 6px #000, 0 0 12px #000; }
+/* "About the artist" sits on a photo of any brightness: give it a solid plate */
+#Desktop_PanelContainer_Id [style*="linear-gradient"][style*="url("] h2 {
+  width: fit-content; padding: 3px 8px;
+  background-color: #000 !important; color: var(--spice-text) !important;
+  box-shadow: inset 0 0 0 1px var(--mw-edge); text-shadow: none;
+}
 
 /* ---- 12 overlays: menus, tooltips, scrollbars --------------------------------- */
 [data-encore-id="menu"] {
