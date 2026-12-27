@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Build Mono Witch and install it for the current user.
 
-Without arguments every step runs. Zed, btop and T3 Code themes are skipped
+Without arguments every step runs. Zed, btop, T3 Code and Vesktop themes are skipped
 when the app has no configuration directory; name the step to write one anyway.
 """
 import argparse
@@ -36,6 +36,7 @@ WEBSITE = "https://github.com/gatsu000/MonoWitch"
 ZED = CONFIG / "zed/themes/MonoWitch.json"
 BTOP = CONFIG / "btop/themes/monowitch.theme"
 T3CODE = HOME / ".t3/userdata/themes/mono-witch.json"
+VESKTOP = CONFIG / "vesktop/themes/MonoWitch.theme.css"
 
 BG = "#000000"
 FG = "#e8e8e8"
@@ -526,7 +527,8 @@ Image=MonoWitch
 
 
 # ---------------------------------------------------------------- package inventory
-APPS = {"zed": ZED.parents[1], "btop": BTOP.parents[1], "t3code": T3CODE.parents[1]}
+APPS = {"zed": ZED.parents[1], "btop": BTOP.parents[1], "t3code": T3CODE.parents[1],
+        "vesktop": VESKTOP.parents[1]}
 STEPS = {
     "colors": {SHARE / "color-schemes/MonoWitch.colors": partial(install, HERE / "MonoWitch.colors")},
     "plasma": {SHARE / "plasma/desktoptheme/MonoWitch": build_desktoptheme},
@@ -537,6 +539,7 @@ STEPS = {
     "zed": {ZED: partial(install, HERE / "apps/zed.json")},
     "btop": {BTOP: partial(install, HERE / "apps/btop.theme")},
     "t3code": {T3CODE: install_t3code},
+    "vesktop": {VESKTOP: partial(install, HERE / "apps/vesktop.css")},
     "widgets": {SHARE / f"plasma/plasmoids/{THEME}.{name}": partial(build_widget, name) for name in WIDGETS},
     "laf": {WALL: build_wallpaper, LAF: build_lookandfeel},
 }

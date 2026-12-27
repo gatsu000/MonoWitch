@@ -41,7 +41,7 @@ class ThemeTests(unittest.TestCase):
                        XDG_DATA_DIRS=str(cls.home / "empty"), DBUS_SESSION_BUS_ADDRESS="unix:path=/dev/null")
         subprocess.run([sys.executable, cls.src / "gen.py"], env=cls.env, check=True)
         cls.default_apps = [p.name for p in cls.config.iterdir() if p.is_dir()]
-        subprocess.run([sys.executable, cls.src / "gen.py", "zed", "btop", "t3code"], env=cls.env, check=True)
+        subprocess.run([sys.executable, cls.src / "gen.py", "zed", "btop", "t3code", "vesktop"], env=cls.env, check=True)
         cls.layout = cls.share / f"plasma/look-and-feel/{THEME}/contents/layouts/org.kde.plasma.desktop-layout.js"
 
     def test_packages(self):
@@ -163,7 +163,7 @@ class ThemeTests(unittest.TestCase):
             env = dict(self.env, HOME=directory, XDG_DATA_HOME=str(home / "share"), XDG_CONFIG_HOME=str(home / "config"),
                        XDG_STATE_HOME=str(home / "state"))
             gen = [sys.executable, self.src / "gen.py"]
-            subprocess.run([*gen, "colors", "plasma", "aurorae", "konsole", "zed", "btop", "t3code", "widgets"],
+            subprocess.run([*gen, "colors", "plasma", "aurorae", "konsole", "zed", "btop", "t3code", "vesktop", "widgets"],
                            env=env, check=True, capture_output=True)
             own = home / "share/wallpapers/MonoWitch-Collection/mine.png"
             own.parent.mkdir(parents=True)
@@ -195,6 +195,14 @@ class ThemeTests(unittest.TestCase):
         self.assertIn("--diff-addition:", t3["css"])
         self.assertIn("command-dialog-popup", t3["css"])
         self.assertNotIn("backdrop-filter", t3["css"])
+
+    def test_vesktop(self):
+        css = (self.config / "vesktop/themes/MonoWitch.theme.css").read_text()
+        self.assertTrue(css.startswith("/**\n * @name Mono Witch\n"))  # Vencord reads this header
+        self.assertEqual(css.count("{"), css.count("}"))
+        # Blank and link buttons carry colorBrand_ too; only filled ones may be painted.
+        self.assertNotIn(', button[class*="colorBrand_"]', css)
+        self.assertNotIn("@import", css)
 
     def test_font_switch(self):
         script = self.share / f"plasma/plasmoids/{THEME}.fonts/contents/ui/switch.sh"

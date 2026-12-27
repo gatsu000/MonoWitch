@@ -16,7 +16,7 @@
 
 **You can keep your current layout.** Install the appearance from System Settings, add individual cards through Add Widgets, or apply the full layout with the included backup helper. The generator runs offline and installs everything under your user account.
 
-**Zed, btop and T3 Code can match too.** These extra themes are optional. The generator adds a theme file only for apps that already have a configuration directory. It never changes which theme the app uses. Pick Mono Witch in the app: `theme selector: toggle` in Zed, the options menu in btop, the appearance settings in T3 Code.
+**Zed, btop, T3 Code and Vesktop can match too.** These extra themes are optional. The generator adds a theme file only for apps that already have a configuration directory. It never changes which theme the app uses. Pick Mono Witch in the app: `theme selector: toggle` in Zed, the options menu in btop, the appearance settings in T3 Code, `Vencord > Themes` in the Vesktop settings.
 
 ## Gallery
 
@@ -58,7 +58,7 @@ The [landscape generator](src/night.py) draws the moon, mountain ridges, pine tr
 
 Third-party Plasma themes can run code with your user permissions. [KDE asks people to be careful with them](https://discuss.kde.org/t/12714), so here is what this one runs:
 
-- `src/gen.py` writes theme files to your data directory, plus one theme file each for Zed, btop and T3 Code if you have them. It records installed paths and checksums in your state directory. It does not edit your desktop settings, use the network or need root.
+- `src/gen.py` writes theme files to your data directory, plus one theme file each for Zed, btop, T3 Code and Vesktop if you have them. It records installed paths and checksums in your state directory. It does not edit your desktop settings, use the network or need root.
 - The optional [appearance](#keep-your-panels) and [layout](#apply-the-full-desktop) commands save a [snapshot](#restore) before editing KDE settings. Only the layout command resets your panels.
 - Two panel widgets run local commands when you click them. The workspace switcher calls KWin with `dbus-send`. The font switch runs [switch.sh](src/plasmoids/fonts/contents/ui/switch.sh).
 - The theme sends no telemetry. The weather widgets contact providers through Plasma.
@@ -187,7 +187,7 @@ Tests require Python, Pillow, Bash, flock, Git and Node.js. Keep `docs/desktop.p
 
 KDE references include [Plasma 6 theme packaging](https://develop.kde.org/docs/plasma/theme/theme-porting-to-plasma6/), [Plasma style metadata](https://develop.kde.org/docs/plasma/theme/theme-details/), [widget setup](https://develop.kde.org/docs/plasma/widget/setup/) and the [desktop scripting API](https://develop.kde.org/docs/plasma/scripting/api/). The scripting API lists panel screen assignment as read-only. The layout records the intended output so the helper can set `lastScreen` while the shell is stopped.
 
-Shared card parts live in [common](src/plasmoids/common): colors and sizes in [mw.js](src/plasmoids/common/mw.js), the glass surface in [Card.qml](src/plasmoids/common/Card.qml). The Zed, btop and T3 Code themes are plain files in [src/apps](src/apps). [layout.js](src/layout.js) controls placement. Raise `VERSION` in [gen.py](src/gen.py) and the version in each metadata file when you change an SVG, because Plasma uses it to refresh its cache. The blur uses a half-resolution still capture. Position polling stops for hidden media cards, paused players and live streams.
+Shared card parts live in [common](src/plasmoids/common): colors and sizes in [mw.js](src/plasmoids/common/mw.js), the glass surface in [Card.qml](src/plasmoids/common/Card.qml). The Zed, btop, T3 Code and Vesktop themes are plain files in [src/apps](src/apps). [layout.js](src/layout.js) controls placement. Raise `VERSION` in [gen.py](src/gen.py) and the version in each metadata file when you change an SVG, because Plasma uses it to refresh its cache. The blur uses a half-resolution still capture. Position polling stops for hidden media cards, paused players and live streams.
 
 ## Privacy
 

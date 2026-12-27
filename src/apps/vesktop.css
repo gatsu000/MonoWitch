@@ -1,0 +1,390 @@
+/**
+ * @name Mono Witch
+ * @author Mono Witch contributors
+ * @version 1.1
+ * @description Monochrome Discord theme matching the Mono Witch KDE, T3 Code and Spotify themes. DepartureMono, square geometry, plain black chat.
+ */
+/* SPDX-FileCopyrightText: 2026 Mono Witch contributors */
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+
+/* ---- 01 tokens: old + visual-refresh names, both themes ------------------ */
+:root, html, body, .theme-dark, .theme-light, .theme-darker, .theme-midnight, .visual-refresh {
+  --mw-ink: #e8e8e8;
+  --mw-dim: #b4b4b4;
+  --mw-faint: #949494;
+  --mw-line: #2a2a2a;
+  --mw-edge: #3a3a3a;
+  --mw-hard: 3px 3px 0 #1f1f1f;
+  --mw-font: "DepartureMono Nerd Font", "DepartureMono Nerd Font Propo", ui-monospace, monospace;
+  --mw-mono: "DepartureMono Nerd Font Mono", ui-monospace, monospace;
+
+  --font-primary: var(--mw-font) !important;
+  --font-display: var(--mw-font) !important;
+  --font-headline: var(--mw-font) !important;
+  --font-code: var(--mw-mono) !important;
+
+  --brand-experiment: #e8e8e8 !important;
+  --brand-experiment-500: #e8e8e8 !important;
+  --brand-experiment-560: #cfcfcf !important;
+  --brand-experiment-600: #b0b0b0 !important;
+  --brand-500: #e8e8e8 !important;
+  --brand-560: #cfcfcf !important;
+  --brand-600: #b0b0b0 !important;
+  --brand-360: #ffffff !important;
+  --blurple: #e8e8e8 !important;
+  --bg-brand: #e8e8e8 !important;
+  --text-brand: #ffffff !important;
+  --control-brand-foreground: #ffffff !important;
+  --control-brand-foreground-new: #ffffff !important;
+  --button-filled-brand-background: #e8e8e8 !important;
+  --button-filled-brand-background-hover: #ffffff !important;
+  --button-filled-brand-background-active: #cfcfcf !important;
+  --button-filled-brand-text: #000000 !important;
+  --button-filled-brand-text-hover: #000000 !important;
+  --white: #ffffff;
+
+  --background-primary: #000000 !important;
+  --background-secondary: #000000 !important;
+  --background-secondary-alt: #050505 !important;
+  --background-tertiary: #000000 !important;
+  --background-accent: #1a1a1a !important;
+  --background-floating: #0a0a0a !important;
+  --background-nested-floating: #0e0e0e !important;
+  --background-base-lowest: #000000 !important;
+  --background-base-lower: #000000 !important;
+  --background-base-low: #000000 !important;
+  --background-surface-high: #0a0a0a !important;
+  --background-surface-higher: #0e0e0e !important;
+  --background-surface-highest: #141414 !important;
+  --background-mod-subtle: #ffffff0f !important;
+  --background-mod-normal: #ffffff17 !important;
+  --background-mod-strong: #ffffff24 !important;
+  --background-modifier-hover: #ffffff0f !important;
+  --background-modifier-active: #ffffff17 !important;
+  --background-modifier-selected: #ffffff1f !important;
+  --background-modifier-accent: #2a2a2a !important;
+  --bg-base-primary: #000000 !important;
+  --bg-base-secondary: #000000 !important;
+  --bg-base-tertiary: #000000 !important;
+  --bg-surface-raised: #0a0a0a !important;
+  --bg-surface-overlay: #0e0e0e !important;
+  --bg-mod-faint: #ffffff08 !important;
+  --bg-mod-subtle: #ffffff0f !important;
+  --bg-mod-strong: #ffffff1f !important;
+  --chat-background-default: transparent !important;
+  --chat-background: transparent !important;
+  --modal-background: #0a0a0a !important;
+  --modal-footer-background: #050505 !important;
+  --home-background: #000000 !important;
+  --app-frame-background: #000000 !important;
+
+  --channeltextarea-background: #070707 !important;
+  --input-background: #0e0e0e !important;
+  --input-background-default: #0e0e0e !important;
+  --input-border: #3a3a3a !important;
+  --input-placeholder-text: #949494 !important;
+  --channel-text-area-placeholder: #949494 !important;
+  --chat-text-muted: #a8a8a8 !important;
+  --thread-channel-spine: #808080 !important;
+
+  --border-subtle: #1e1e1e !important;
+  --border-normal: #2a2a2a !important;
+  --border-strong: #3a3a3a !important;
+  --border-faint: #161616 !important;
+
+  --header-primary: #e8e8e8 !important;
+  --header-secondary: #b4b4b4 !important;
+  --text-normal: #e8e8e8 !important;
+  --text-default: #e8e8e8 !important;
+  --text-strong: #ffffff !important;
+  --text-muted: #b4b4b4 !important;
+  --text-subtle: #a8a8a8 !important;
+  --text-link: #ffffff !important;
+  --channels-default: #b4b4b4 !important;
+  --channel-icon: #a8a8a8 !important;
+  --interactive-normal: #b4b4b4 !important;
+  --interactive-hover: #ffffff !important;
+  --interactive-active: #ffffff !important;
+  --interactive-muted: #808080 !important;
+  --interactive-text-default: #b4b4b4 !important;
+  --interactive-text-hover: #ffffff !important;
+  --interactive-text-active: #ffffff !important;
+  --interactive-icon-default: #b4b4b4 !important;
+  --interactive-icon-hover: #ffffff !important;
+  --interactive-icon-active: #ffffff !important;
+  --icon-default: #b4b4b4 !important;
+  --icon-strong: #ffffff !important;
+
+  --status-danger: #ff7070 !important;
+  --icon-voice-muted: #ff7070 !important;
+  --icon-feedback-notification: #ff7070 !important;
+  --togglebutton-critical-icon-active: #ff7070 !important;
+  --togglebutton-critical-icon-selected: #ff7070 !important;
+  --togglebutton-critical-icon-selected-hover: #ff7070 !important;
+  --status-warning: #dcc872 !important;
+  --mention-foreground: #ffffff !important;
+  --mention-background: #ffffff1f !important;
+  --info-help-foreground: #e8e8e8 !important;
+
+  --scrollbar-auto-thumb: #4a4a4a !important;
+  --scrollbar-auto-track: transparent !important;
+  --scrollbar-thin-thumb: #4a4a4a !important;
+  --scrollbar-thin-track: transparent !important;
+
+  --radius-xs: 0px !important;
+  --radius-sm: 0px !important;
+  --radius-md: 0px !important;
+  --radius-lg: 0px !important;
+  --radius-xl: 0px !important;
+  --radius-round: 0px !important;
+
+  /* Discord's newer control tokens draw brand surfaces from the blurple
+     palette with white (neutral-1) text on top. Brand surfaces are ink here,
+     so everything drawn on them must be black or it disappears. */
+  --background-brand: #e8e8e8 !important;
+  --badge-background-brand: #e8e8e8 !important;
+  --badge-expressive-background-default: #e8e8e8 !important;
+  --badge-text-brand: #000000 !important;
+  --badge-expressive-text-default: #000000 !important;
+  --control-primary-background-default: #e8e8e8 !important;
+  --control-primary-background-hover: #ffffff !important;
+  --control-primary-background-active: #cfcfcf !important;
+  --control-primary-border-default: #e8e8e8 !important;
+  --control-primary-border-hover: #ffffff !important;
+  --control-primary-border-active: #cfcfcf !important;
+  --control-primary-text-default: #000000 !important;
+  --control-primary-text-hover: #000000 !important;
+  --control-primary-text-active: #000000 !important;
+  --control-primary-icon-default: #000000 !important;
+  --control-primary-icon-hover: #000000 !important;
+  --control-primary-icon-active: #000000 !important;
+  --control-expressive-background-default: #e8e8e8 !important;
+  --control-expressive-background-hover: #ffffff !important;
+  --control-expressive-background-active: #cfcfcf !important;
+  --control-expressive-border-default: #e8e8e8 !important;
+  --control-expressive-border-hover: #ffffff !important;
+  --control-expressive-border-active: #cfcfcf !important;
+  --control-expressive-text-default: #000000 !important;
+  --control-expressive-text-hover: #000000 !important;
+  --control-expressive-text-active: #000000 !important;
+  --control-expressive-icon-default: #000000 !important;
+  --control-expressive-icon-hover: #000000 !important;
+  --control-expressive-icon-active: #000000 !important;
+  --checkbox-background-selected-default: #e8e8e8 !important;
+  --checkbox-background-selected-hover: #ffffff !important;
+  --checkbox-background-active: #cfcfcf !important;
+  --checkbox-border-selected-default: #e8e8e8 !important;
+  --checkbox-border-selected-hover: #ffffff !important;
+  --checkbox-icon-active: #000000 !important;
+  --radio-background-selected-default: #e8e8e8 !important;
+  --radio-background-selected-hover: #ffffff !important;
+  --radio-background-active: #cfcfcf !important;
+  --radio-border-selected-default: #e8e8e8 !important;
+  --radio-border-selected-hover: #ffffff !important;
+  --radio-foreground-active: #000000 !important;
+  --switch-background-selected-default: #e8e8e8 !important;
+  --switch-background-selected-hover: #ffffff !important;
+  --switch-background-active: #cfcfcf !important;
+  --switch-border-selected-default: #e8e8e8 !important;
+  --switch-border-selected-hover: #ffffff !important;
+  --switch-thumb-background-selected-default: #000000 !important;
+  --switch-thumb-icon-active: #e8e8e8 !important;
+  --togglebutton-background-selected: #e8e8e8 !important;
+  --togglebutton-background-selected-hover: #ffffff !important;
+  --togglebutton-background-selected-active: #cfcfcf !important;
+  --togglebutton-border-selected: #e8e8e8 !important;
+  --togglebutton-border-active: #cfcfcf !important;
+  --togglebutton-icon-selected: #000000 !important;
+  --togglebutton-icon-selected-hover: #000000 !important;
+  --togglebutton-icon-only-icon-selected: #000000 !important;
+  --togglebutton-icon-only-icon-selected-hover: #000000 !important;
+  --tabs-indicator-default: #e8e8e8 !important;
+  --progressbar-indicator-background: #e8e8e8 !important;
+  --polls-voted-fill: #ffffff24 !important;
+  --input-border-active: #e8e8e8 !important;
+  --interactive-accent-background-hover: #ffffff17 !important;
+  --interactive-accent-background-active: #ffffff24 !important;
+  --interactive-accent-background-selected: #ffffff1f !important;
+  --message-highlight-background-default: #ffffff0f !important;
+  --message-highlight-background-hover: #ffffff17 !important;
+  --reaction-background-reacted-default: #ffffff1f !important;
+  --reaction-background-reacted-hover: #ffffff2e !important;
+  --reaction-border-reacted-default: #e8e8e8 !important;
+  --reaction-text-reacted-default: #ffffff !important;
+  --datepicker-range-background-default: #ffffff24 !important;
+  --datepicker-range-background-hover: #ffffff3d !important;
+  --text-brand: #ffffff !important;
+  --icon-brand: #e8e8e8 !important;
+  --logo-primary: #e8e8e8 !important;
+  --chart-brand: #e8e8e8 !important;
+}
+
+/* legacy controls that paint --brand-500 and then --white text on top */
+[class*="selectorButtonSelected_"], [class*="selectorButtonSelected_"] *,
+[class*="selectorTextSelected_"],
+[class*="checkboxSelected_"] svg, [class*="botTagRegular_"], [class*="botTagRegular_"] *,
+[class*="newBadge_"], [class*="cardBrand_"], [class*="cardBrand_"] * {
+  color: #000 !important;
+}
+[class*="checkboxSelected_"] svg path { fill: #000 !important; }
+[class*="botTagRegular_"] svg path { fill: #000 !important; }
+
+/* ---- 02 square geometry (avatars, pills and status dots stay round) ----- */
+*:not([class*="avatar"]):not([class*="status"]):not([class*="dot"]):not([class*="pill"]):not([class*="badge"]):not([class*="numberBadge"]):not(foreignObject):not(img[class*="avatar"]) {
+  border-radius: 0 !important;
+}
+body, button, input, textarea, select { font-family: var(--mw-font); }
+body { color: #e8e8e8; }
+code, pre, [class*="codeBlock"], [class*="markup"] code { font-family: var(--mw-mono) !important; }
+::selection { background: #e8e8e8; color: #000; }
+
+/* ---- 03 frame ------------------------------------------------------------- */
+html, body, #app-mount, [class*="app_"], [class*="bg_"], [class*="base_"],
+[class*="sidebar_"], [class*="guilds_"], [class*="privateChannels_"],
+[class*="container_"][class*="themed_"], [class*="members_"], [class*="membersWrap_"],
+[class*="pageBody_"], [class*="peopleColumn_"], [class*="nowPlayingColumn_"] {
+  background-color: #000 !important;
+}
+[class*="sidebar_"], [class*="sidebarList_"] { border-inline-end: 1px solid #1a1a1a !important; }
+[class*="membersWrap_"], [class*="members_"] { border-inline-start: 1px solid #1a1a1a; }
+[class*="title_"][class*="container_"], [class*="headerBar_"], section[class*="title_"] {
+  background-color: #000 !important;
+  box-shadow: inset 0 -1px #1e1e1e !important;
+  border: 0 !important;
+}
+
+/* ---- 04 chat: plain black ------------------------------------------------ */
+main[class*="chatContent_"], [class*="chat_"] > [class*="content_"] > main {
+  background: #000 !important;
+}
+[class*="chat_"], [class*="chat_"] [class*="content_"], [class*="messagesWrapper_"],
+[class*="scroller_"][class*="messages"], [class*="scrollerInner_"], [class*="form_"],
+[class*="chat_"] [class*="scrollerBase_"] {
+  background: transparent !important;
+}
+
+/* messages */
+[class*="message_"]:hover { background-color: #ffffff0a !important; }
+[class*="message_"][class*="mentioned_"] {
+  background-color: #ffffff14 !important;
+  box-shadow: inset 2px 0 #e8e8e8 !important;
+}
+[class*="message_"][class*="mentioned_"]::before { display: none !important; }
+time[class*="timestamp_"], [class*="timestamp_"] { font-family: var(--mw-mono) !important; color: var(--mw-faint) !important; }
+code.inline { background: #1a1a1a !important; box-shadow: inset 0 0 0 1px #2a2a2a; padding: 0 .3em; }
+[class*="codeContainer_"] pre, [class*="markup"] pre code { background: #070707f2 !important; border: 1px solid #2a2a2a !important; }
+[class*="embedFull_"] {
+  background-color: #0a0a0af0 !important;
+  border-color: #3a3a3a !important;
+  border-inline-start: 2px solid #e8e8e8 !important;
+}
+a[class*="anchor_"] { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #666; }
+
+/* composer */
+[class*="channelTextArea_"], [class*="scrollableContainer_"] {
+  background-color: #070707f7 !important;
+  border: 1px solid #3a3a3a !important;
+  box-shadow: var(--mw-hard) !important;
+}
+[class*="channelTextArea_"]:focus-within, [class*="scrollableContainer_"]:focus-within {
+  border-color: #e8e8e8 !important;
+  box-shadow: 3px 3px 0 #3a3a3a !important;
+}
+[class*="channelTextArea_"] [class*="scrollableContainer_"] { border: 0 !important; box-shadow: none !important; }
+
+/* ---- 05 server list -------------------------------------------------------- */
+[class*="guilds_"] [class*="childWrapper_"] { background-color: #0e0e0e !important; color: #e8e8e8 !important; }
+[class*="guilds_"] [class*="selected_"] [class*="childWrapper_"],
+[class*="guilds_"] foreignObject:hover [class*="childWrapper_"] { background-color: #e8e8e8 !important; color: #000 !important; }
+[class*="guilds_"] [class*="pill_"] [class*="item_"] { background-color: #e8e8e8 !important; }
+[class*="guildSeparator_"] { background-color: #2a2a2a !important; }
+
+/* ---- 06 channel / DM rows ------------------------------------------------- */
+[class*="containerDefault_"] [class*="link_"], [class*="interactive_"], [class*="channel_"] > [class*="interactive_"] {
+  transition: background-color 90ms linear;
+}
+[class*="modeSelected_"] [class*="link_"], [class*="interactive_"][class*="selected_"],
+[class*="channel_"][class*="selected_"] > [class*="interactive_"],
+[class*="containerDefault_"][class*="selected_"] [class*="link_"] {
+  background-color: #e8e8e8 !important;
+}
+/* inverted rows: every label and sublabel goes black (member count, activity, badges' text stays) */
+[class*="modeSelected_"] [class*="link_"],
+[class*="interactive_"][class*="selected_"],
+[class*="channel_"][class*="selected_"] > [class*="interactive_"],
+[class*="containerDefault_"][class*="selected_"] [class*="link_"] {
+  --text-normal: #000 !important; --text-default: #000 !important; --text-muted: #1e1e1e !important;
+  --header-primary: #000 !important; --header-secondary: #1e1e1e !important;
+  --channels-default: #000 !important; --interactive-normal: #000 !important;
+  --interactive-hover: #000 !important; --interactive-active: #000 !important;
+  --channel-icon: #000 !important; --icon-default: #000 !important;
+  color: #000 !important;
+}
+[class*="modeSelected_"] [class*="link_"] *:not([class*="numberBadge"]):not([class*="numberBadge"] *):not([class*="badge"]):not([class*="badge"] *),
+[class*="interactive_"][class*="selected_"] *:not([class*="numberBadge"]):not([class*="numberBadge"] *):not([class*="badge"]):not([class*="badge"] *),
+[class*="channel_"][class*="selected_"] > [class*="interactive_"] *:not([class*="numberBadge"]):not([class*="numberBadge"] *),
+[class*="containerDefault_"][class*="selected_"] [class*="link_"] *:not([class*="numberBadge"]):not([class*="numberBadge"] *) { color: #000 !important; }
+/* unread pill only: the channel list scroller also has full-width
+   unread_ + unreadTop_/unreadBottom_ wrappers that must stay transparent */
+[class*="unread_"]:not([class*="unreadTop"]):not([class*="unreadBottom"]) { background-color: #e8e8e8 !important; }
+:is([class*="unreadTop"], [class*="unreadBottom"]) { background-color: transparent !important; }
+[class*="unreadBar_"] { background-color: #e8e8e8 !important; color: #000 !important; }
+[class*="unreadBar_"] * { color: #000 !important; }
+
+/* user panel */
+section[class*="panels_"] { background-color: #050505 !important; border-top: 1px solid #1e1e1e; }
+
+/* ---- 07 overlays ------------------------------------------------------------ */
+[class*="menu_"], [class*="popout_"], [class*="userPopout"], [class*="autocomplete_"], [class*="root_"][role="dialog"] {
+  background-color: #0a0a0a !important;
+  border: 1px solid #3a3a3a !important;
+  box-shadow: var(--mw-hard) !important;
+}
+[class*="item_"][class*="focused_"] { background-color: #e8e8e8 !important; color: #000 !important; }
+[class*="item_"][class*="focused_"] { --text-normal: #000 !important; --text-muted: #1e1e1e !important; --interactive-normal: #000 !important; }
+[class*="item_"][class*="focused_"] *:not([class*="numberBadge"]):not([class*="numberBadge"] *) { color: #000 !important; }
+[class*="item_"][class*="colorDanger_"][class*="focused_"] { background-color: #ff7070 !important; }
+/* tooltips: dark with a light hairline like Plasma tooltips. Inverted tooltips
+   broke rich popouts (voice activity, user cards): their text keeps --text-normal. */
+[class*="tooltip_"]:not([class*="tooltipPointer"]) {
+  --text-normal: #e8e8e8 !important;
+  --text-default: #e8e8e8 !important;
+  --text-muted: #b4b4b4 !important;
+  --header-primary: #e8e8e8 !important;
+  --interactive-normal: #b4b4b4 !important;
+  background-color: #0a0a0a !important;
+  color: #e8e8e8 !important;
+  border: 1px solid #cfcfcf !important;
+  box-shadow: var(--mw-hard) !important;
+}
+[class*="tooltip_"]:not([class*="tooltipPointer"]) [class*="tooltip_"] { border: 0 !important; box-shadow: none !important; background: transparent !important; }
+[class*="tooltipPointer"] { display: none !important; }
+
+/* buttons */
+/* only filled buttons: lookBlank/lookLink also carry colorBrand_ but have no fill of their own */
+button[class*="lookFilled_"][class*="colorBrand_"] { background-color: #e8e8e8 !important; color: #000 !important; }
+button[class*="lookFilled_"][class*="colorBrand_"] * { color: #000 !important; }
+[class*="addFriend_"] { background-color: #e8e8e8 !important; }
+[class*="addFriend_"], [class*="addFriend_"] * { color: #000 !important; }
+/* bars Discord paints with the brand colour and white text */
+[class*="newMessagesBar_"], [class*="jumpToPresentBar_"], [class*="unreadMentionsBar_"], [class*="mentionsBar_"] {
+  background-color: #e8e8e8 !important; color: #000 !important;
+}
+:is([class*="newMessagesBar_"], [class*="jumpToPresentBar_"], [class*="unreadMentionsBar_"], [class*="mentionsBar_"]) * { color: #000 !important; }
+[class*="unread_"]:not([class*="Bar"]):not([class*="bar"]) { color: #000 !important; }
+button:active { transform: translate(1px, 1px); }
+
+/* scrollbars */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #4a4a4a; border: 0 !important; }
+::-webkit-scrollbar-thumb:hover { background: #9a9a9a; }
+
+/* keyboard focus only */
+:focus-visible { outline: 1px solid #fff !important; outline-offset: -1px !important; }
+/* the composer frame already lights up on focus */
+[class*="channelTextArea_"] [role="textbox"]:focus-visible { outline: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0s !important; animation: none !important; }
+}
