@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Exercise a clean checkout without touching a desktop session."""
 
+import configparser
 import gzip
 import json
 import os
@@ -41,7 +42,7 @@ class ThemeTests(unittest.TestCase):
                        XDG_DATA_DIRS=str(cls.home / "empty"), DBUS_SESSION_BUS_ADDRESS="unix:path=/dev/null")
         subprocess.run([sys.executable, cls.src / "gen.py"], env=cls.env, check=True)
         cls.default_apps = [p.name for p in cls.config.iterdir() if p.is_dir()]
-        subprocess.run([sys.executable, cls.src / "gen.py", "zed", "btop", "t3code", "vesktop"], env=cls.env, check=True)
+        subprocess.run([sys.executable, cls.src / "gen.py", "zed", "btop", "t3code", "vesktop", "spotify"], env=cls.env, check=True)
         cls.layout = cls.share / f"plasma/look-and-feel/{THEME}/contents/layouts/org.kde.plasma.desktop-layout.js"
 
     def test_packages(self):
@@ -163,7 +164,7 @@ class ThemeTests(unittest.TestCase):
             env = dict(self.env, HOME=directory, XDG_DATA_HOME=str(home / "share"), XDG_CONFIG_HOME=str(home / "config"),
                        XDG_STATE_HOME=str(home / "state"))
             gen = [sys.executable, self.src / "gen.py"]
-            subprocess.run([*gen, "colors", "plasma", "aurorae", "konsole", "zed", "btop", "t3code", "vesktop", "widgets"],
+            subprocess.run([*gen, "colors", "plasma", "aurorae", "konsole", "zed", "btop", "t3code", "vesktop", "spotify", "widgets"],
                            env=env, check=True, capture_output=True)
             own = home / "share/wallpapers/MonoWitch-Collection/mine.png"
             own.parent.mkdir(parents=True)
@@ -203,6 +204,16 @@ class ThemeTests(unittest.TestCase):
         # Blank and link buttons carry colorBrand_ too; only filled ones may be painted.
         self.assertNotIn(', button[class*="colorBrand_"]', css)
         self.assertNotIn("@import", css)
+
+    def test_spotify(self):
+        theme = self.config / "spicetify/Themes/MonoWitch"
+        colors = configparser.ConfigParser()
+        colors.read(theme / "color.ini")
+        self.assertEqual((colors["Base"]["main"], colors["Base"]["text"]), ("000000", "E8E8E8"))
+        css = (theme / "user.css").read_text()
+        self.assertEqual(css.count("{"), css.count("}"))
+        # An enabled toggle is a light track, so its knob has to be black.
+        self.assertIn('input[type="checkbox"]:checked + span > span { background-color: #000', css)
 
     def test_font_switch(self):
         script = self.share / f"plasma/plasmoids/{THEME}.fonts/contents/ui/switch.sh"

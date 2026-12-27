@@ -1,0 +1,225 @@
+/* SPDX-FileCopyrightText: 2026 Mono Witch contributors
+   SPDX-License-Identifier: GPL-3.0-or-later */
+/* Mono Witch for Spotify (Spicetify).
+ * Monochrome UI, DepartureMono Nerd Font, square geometry, hard 3px shadows,
+ * plain black main view. Same language as the KDE Plasma, T3 Code and Vesktop
+ * themes. Colours live in color.ini. Spotify renames most classes on every
+ * release, so rules use ids, roles, data-testid and data-encore-id where they can. */
+
+:root {
+  --mw-ink: #e8e8e8;
+  --mw-dim: #b4b4b4;
+  --mw-line: #2a2a2a;
+  --mw-edge: #3a3a3a;
+  --mw-hard: 3px 3px 0 #1f1f1f;
+  --mw-font: "DepartureMono Nerd Font", "DepartureMono Nerd Font Propo", ui-monospace, monospace;
+  --mw-mono: "DepartureMono Nerd Font Mono", ui-monospace, monospace;
+}
+
+/* ---- 01 system: square geometry, pixel type ------------------------------ */
+:root, .encore-dark-theme, .encore-layout-themes, .encore-base-set,
+.encore-medium-devices-theme, .encore-small-devices-theme {
+  --encore-corner-radius-smaller: 0px !important;
+  --encore-corner-radius-base: 0px !important;
+  --encore-corner-radius-larger: 0px !important;
+  --encore-corner-radius-larger-2: 0px !important;
+  --encore-corner-radius-larger-3: 0px !important;
+  --encore-border-radius-rounded: 0px !important;
+  --encore-button-corner-radius: 0px !important;
+  --encore-image-border-radius: 0px !important;
+  --encore-list-row-border-radius: 0px !important;
+}
+/* Spotify sets font stacks with !important inside @layer fonts; the earliest layer wins. */
+@layer reset {
+  :root, .spotify-mix-non-latin {
+    --encore-body-font-stack: var(--mw-font), var(--fallback-fonts, sans-serif) !important;
+    --encore-title-font-stack: var(--mw-font), var(--fallback-fonts, sans-serif) !important;
+    --encore-variable-font-stack: var(--mw-font), var(--fallback-fonts, sans-serif) !important;
+  }
+}
+::selection { background: var(--spice-text); color: var(--spice-main); }
+
+/* Spotify green survives in a few encore sets and literal accents; map it to ink */
+:root, .encore-dark-theme, .encore-dark-theme .encore-base-set,
+.encore-dark-theme .encore-app-frame-set, .encore-dark-theme .encore-muted-accent-set,
+.encore-dark-theme .encore-inverted-dark-set {
+  --essential-bright-accent: var(--spice-text) !important;
+  --text-bright-accent: var(--spice-text) !important;
+  --extracted-text-bright-accent: var(--spice-text) !important;
+}
+.encore-dark-theme .encore-bright-accent-set, .encore-dark-theme .encore-positive-set {
+  --background-base: var(--spice-text) !important;
+  --background-highlight: #ffffff !important;
+  --background-press: #cfcfcf !important;
+  --essential-bright-accent: var(--spice-text) !important;
+  --text-bright-accent: var(--spice-text) !important;
+  --text-base: #000 !important;
+  --text-subdued: #1e1e1e !important;
+  --essential-base: #000 !important;
+}
+
+/* ---- 02 frame: black gaps, hairline panels ------------------------------- */
+*, *::before, *::after { border-radius: 0 !important; }
+#Desktop_LeftSidebar_Id > *, .Root__right-sidebar,
+.Root__right-sidebar-peek, #Desktop_PanelContainer_Id > div {
+  background-color: #000 !important;
+  box-shadow: inset 0 0 0 1px #1a1a1a;
+}
+
+/* ---- 03 main view: plain black ------------------------------------------ */
+#main-view {
+  background: #000 !important;
+  box-shadow: inset 0 0 0 1px #1a1a1a;
+}
+/* let the background show through the scroller and the coloured page headers */
+#main-view .main-view-container,
+#main-view .main-view-container__scroll-node,
+#main-view .main-view-container__scroll-node-child,
+#main-view .os-viewport,
+#main-view main > div > div[style^="background-color"],
+#main-view [data-testid="home-page"],
+/* cover-tinted header colour and the fade under it */
+#main-view [data-testid="entity-header"] > div[style*="background-color"],
+#main-view [data-testid="entity-header"] + div[style*="background-color"],
+.main-topBar-background {
+  background: transparent !important;
+  background-image: none !important;
+}
+.main-topBar-background { background-color: #000000e6 !important; }
+/* sticky page bar: Spotify tints it with the cover colour via an inline --background-base */
+#main-view [style*="--background-base"] {
+  --background-base: #000 !important;
+  background-color: #000000eb !important;
+  background-image: none !important;
+  box-shadow: inset 0 -1px #1e1e1e;
+}
+.main-topBar-container { background: transparent !important; }
+
+/* ---- 04 player bar -------------------------------------------------------- */
+[data-testid="now-playing-bar"] {
+  background-color: #000 !important;
+  border-top: 1px solid #1e1e1e;
+}
+
+.playback-progressbar .progress-bar, [data-testid="volume-bar"] .progress-bar {
+  --progress-bar-height: 4px !important;
+  --progress-bar-radius: 0px !important;
+  --fg-color: var(--spice-text) !important;
+  --bg-color: #4a4a4a !important;
+}
+.progress-bar__slider { border-radius: 0 !important; background: #fff !important; }
+[data-testid="playback-position"], [data-testid="playback-duration"] {
+  font-family: var(--mw-mono) !important; font-size: 11px !important; color: var(--spice-subtext) !important;
+}
+
+/* ---- 05 controls: square plates ------------------------------------------- */
+[data-testid="control-button-playpause"], [data-testid="control-button-playpause"] > span,
+.main-playButton-PlayButton button, .main-playButton-PlayButton button > span {
+  border-radius: 0 !important;
+}
+[data-testid="control-button-playpause"] > span,
+.main-playButton-PlayButton button > span {
+  background-color: var(--spice-text) !important; color: #000 !important;
+  box-shadow: var(--mw-hard);
+}
+button:active, [role="button"]:active { transform: translate(1px, 1px); }
+
+/* a switched-on toggle is an ink track; its knob must be black to be seen */
+label > input[type="checkbox"]:checked + span > span { background-color: #000 !important; }
+
+/* ---- 06 cards and art ------------------------------------------------------ */
+.main-card-card {
+  border-radius: 0 !important;
+  background-color: #0a0a0acc !important;
+  box-shadow: inset 0 0 0 1px #1a1a1a;
+  transition: background-color 90ms linear, box-shadow 90ms linear;
+}
+.main-card-card:hover {
+  background-color: #151515f0 !important;
+  box-shadow: inset 0 0 0 1px var(--mw-edge), var(--mw-hard);
+}
+.view-homeShortcutsGrid-shortcut {
+  border-radius: 0 !important;
+  background-color: #0e0e0ecc !important;
+  box-shadow: inset 0 0 0 1px #1e1e1e;
+}
+.view-homeShortcutsGrid-shortcut:hover { background-color: #1a1a1af0 !important; box-shadow: inset 0 0 0 1px var(--mw-edge); }
+.main-entityHeader-image { box-shadow: var(--mw-hard) !important; }
+
+/* ---- 07 headings ------------------------------------------------------------ */
+.main-entityHeader-headerText::after {
+  content: ""; display: block; width: 64px; height: 3px; margin-top: 14px; background: var(--spice-text);
+}
+.main-shelf-title, .main-view-container section[aria-label] h2 {
+  display: flex; align-items: baseline; letter-spacing: .02em;
+}
+.main-shelf-title::before, .main-view-container section[aria-label] h2::before {
+  content: ">"; margin-right: .5em; color: var(--spice-subtext);
+}
+
+/* ---- 08 track list ----------------------------------------------------------- */
+.main-trackList-trackListHeader .main-trackList-column { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
+.main-trackList-trackListRow { border-radius: 0 !important; }
+.main-trackList-trackListRow:hover { background-color: #ffffff12 !important; }
+.main-trackList-trackListRow.main-trackList-selected,
+.main-trackList-trackListRow.main-trackList-selected:hover {
+  background-color: var(--spice-text) !important;
+}
+.main-trackList-trackListRow.main-trackList-selected :is(span, a, div, svg, button) { color: #000 !important; }
+.main-trackList-trackListRow.main-trackList-selected button svg { fill: #000 !important; }
+.main-trackList-active .main-trackList-rowTitle, .main-trackList-active .main-trackList-rowSectionIndex { color: #fff !important; }
+.main-trackList-rowSectionIndex, .main-trackList-rowDuration { font-family: var(--mw-mono) !important; font-size: 12px !important; }
+
+/* ---- 09 sidebar library rows ------------------------------------------------ */
+.main-yourLibraryX-listItem [role="button"], .main-yourLibraryX-listItem > div { border-radius: 0 !important; }
+.main-yourLibraryX-listItem [aria-current="page"],
+.main-yourLibraryX-listItem [aria-selected="true"] {
+  background-color: var(--spice-text) !important;
+}
+.main-yourLibraryX-listItem [aria-current="page"] :is(span, p, div, svg),
+.main-yourLibraryX-listItem [aria-selected="true"] :is(span, p, div, svg) { color: #000 !important; }
+
+/* ---- 10 inputs ---------------------------------------------------------------- */
+input[data-encore-id="formInput"], input[role="searchbox"] {
+  border-radius: 0 !important; background-color: #0e0e0e !important;
+  box-shadow: inset 0 0 0 1px var(--mw-edge) !important;
+}
+input[data-encore-id="formInput"]:focus, input[role="searchbox"]:focus { box-shadow: inset 0 0 0 1px #e8e8e8 !important; }
+input::placeholder { color: #949494 !important; }
+
+/* ---- 11 now playing panel: text over artwork ----------------------------------- */
+#Desktop_PanelContainer_Id [data-testid="lyrics-npv-section"] {
+  --lyrics-color-active: #fff !important;
+  --lyrics-color-inactive: #a8a8a8 !important;
+  --lyrics-color-passed: #e8e8e8 !important;
+  background-color: #0e0e0e !important;
+  box-shadow: inset 0 0 0 1px #2a2a2a;
+}
+#Desktop_PanelContainer_Id :is(h1, h2, a, span)[data-encore-id="text"],
+#Desktop_PanelContainer_Id a { text-shadow: 0 0 2px #000, 0 0 6px #000, 0 0 12px #000; }
+
+/* ---- 12 overlays: menus, tooltips, scrollbars --------------------------------- */
+[data-encore-id="menu"] {
+  background-color: #0a0a0a !important;
+  box-shadow: inset 0 0 0 1px var(--mw-edge), var(--mw-hard) !important;
+}
+[data-encore-id="menuRow"]:not([aria-disabled="true"]):is(:hover, :focus, [data-focused]) { background-color: var(--spice-text) !important; }
+[data-encore-id="menuRow"]:not([aria-disabled="true"]):is(:hover, :focus, [data-focused]) :is(span, div, svg) { color: #000 !important; fill: #000 !important; }
+[role="tooltip"] {
+  display: block; padding: 4px 8px; background-color: #0a0a0a !important; color: var(--spice-text) !important;
+  border: 1px solid #cfcfcf; box-shadow: var(--mw-hard);
+}
+.os-scrollbar-handle { background: #4a4a4a !important; }
+.os-scrollbar-handle:hover, .os-scrollbar-handle.active { background: #9a9a9a !important; }
+
+/* keyboard focus only */
+:focus-visible, button:focus-visible, a:focus-visible, [role="button"]:focus-visible {
+  outline: 1px solid #fff !important;
+  outline-offset: -1px !important;
+}
+/* page containers take focus on navigation; that must not frame the whole view */
+[tabindex="-1"]:not(input, button, a, [role]):focus-visible { outline: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0s !important; animation: none !important; }
+}
