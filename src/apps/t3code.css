@@ -3,8 +3,8 @@
 :root.dark {
   --mw-ink: #e8e8e8;
   --mw-strong: #ffffff;
-  --mw-dim: #9a9a9a;
-  --mw-faint: #6e6e6e;
+  --mw-dim: #bdbdbd;
+  --mw-faint: #949494;
   --mw-line: #262626;
   --mw-edge: #3a3a3a;
   --mw-hard: 3px 3px 0 #1c1c1c;
@@ -28,11 +28,16 @@
 .dark :is(button, input, textarea, select, [data-slot="button"], [data-slot="input"], .composer-tiptap, .chat-markdown) { font-family: inherit; }
 .dark :is(.chat-markdown code, .chat-markdown pre, .chat-markdown-codeblock, [data-diff], [data-file-content-focus], [data-thread-terminal-drawer]) { font-family: var(--font-mono); }
 
+/* the app draws secondary text at 30-65% alpha; hold it at a readable floor. Hover colours still win. */
+.dark :is(.text-muted-foreground\/30, .text-muted-foreground\/35, .text-muted-foreground\/40, .text-muted-foreground\/45, .text-muted-foreground\/50, .text-muted-foreground\/55, .text-muted-foreground\/60, .text-muted-foreground\/65):not(:hover) {
+  color: #8c8c8c;
+}
+
 /* background: one grayscale still (zero animation CPU cost, zero backdrop blur repaints) */
 .dark [data-workspace-area="conversation"] {
   background-color: #000 !important;
   background-image:
-    linear-gradient(90deg, #000000f0 0%, #000000cf 46%, #0000006b 100%),
+    linear-gradient(90deg, #000000f0 0%, #000000e0 60%, #000000b0 100%),
     linear-gradient(0deg, #000000c2 0%, transparent 32%),
     var(--theme-background-image, none) !important;
   background-size: cover, cover, cover !important;
@@ -64,6 +69,12 @@
   box-shadow: none;
 }
 .dark [data-thread-item] [data-sidebar-row][aria-current="page"] :is(span, p, div, time, kbd, button, a, svg.lucide) { color: #000 !important; }
+/* badges with their own dark fill (account initials) keep light text on the inverted row */
+.dark [data-thread-item] [data-sidebar-row][aria-current="page"] :is([class^="bg-"], [class*=" bg-"]):not([class*="bg-transparent"], [data-slot="button"], button) { color: #e8e8e8 !important; }
+/* the app fades running and settled rows on top of already muted text; keep them legible */
+.dark [data-thread-item] .opacity-70,
+.dark .opacity-70[data-thread-item] { opacity: 1; }
+.dark [data-thread-item] .opacity-40.grayscale { opacity: .75; }
 .dark [data-slot="project-monogram"] svg { shape-rendering: crispEdges; }
 
 /* header: opaque hairline bar, zero blur */
@@ -234,8 +245,8 @@
 /* scrollbars */
 .dark ::-webkit-scrollbar { width: 8px; height: 8px; }
 .dark ::-webkit-scrollbar-track { background: transparent; }
-.dark ::-webkit-scrollbar-thumb { background: #262626; border-radius: 0; }
+.dark ::-webkit-scrollbar-thumb { background: #4a4a4a; border-radius: 0; }
 .dark ::-webkit-scrollbar-thumb:hover { background: #8e8e8e; }
-.dark [data-slot="scroll-area-thumb"] { border-radius: 0 !important; background: #3a3a3a !important; }
+.dark [data-slot="scroll-area-thumb"] { border-radius: 0 !important; background: #4a4a4a !important; }
 
 .dark ::selection { background: #e8e8e8; color: #000; }
