@@ -27,6 +27,9 @@ class ThemeTests(unittest.TestCase):
         cls.home = Path(cls.temp.name)
         cls.src = cls.home / "src"
         shutil.copytree(ROOT / "src", cls.src, ignore=shutil.ignore_patterns("__pycache__", "limits"))
+        (cls.home / "docs").mkdir()
+        for name in ("desktop.png", "splash.png"):
+            shutil.copy(ROOT / "docs" / name, cls.home / "docs" / name)
         cls.share = cls.home / "share"
         cls.config = cls.home / "config"
         cls.state = cls.home / "state"
@@ -82,6 +85,65 @@ class ThemeTests(unittest.TestCase):
                      "previews/preview.png", "previews/fullscreenpreview.jpg"):
             self.assertTrue((laf / name).is_file(), name)
 
+    @unittest.skipUnless(shutil.which("kpackagetool6"), "KPackage 6 not installed")
+    def test_native_packages(self):
+        env = dict(self.env, QT_QPA_PLATFORM="offscreen", LC_ALL="C")
+        packages = list(self.share.rglob("metadata.json"))
+        self.assertEqual(len(packages), 12)
+        for path in packages:
+            structure = json.loads(path.read_text())["KPackageStructure"]
+            with self.subTest(package=path.parent.name):
+                result = subprocess.run(["kpackagetool6", "--type", structure, "--show", path.parent],
+                                        env=env, text=True, capture_output=True, timeout=10, check=False)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn(path.parent.name, result.stdout)
+
+    @unittest.skipUnless(all(shutil.which(tool) for tool in (
+        "dbus-run-session", "plasma-apply-lookandfeel", "kwriteconfig6", "dbus-send", "flock")),
+        "Plasma 6 session tools not installed")
+    def test_native_appearance(self):
+        # Only systemctl is simulated. Never connect to an existing bus or display.
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            config = home / "config"
+            defaults = config / "kdedefaults"
+            defaults.mkdir(parents=True)
+            (defaults / "package").write_text("previous")
+            panels = config / self.rc.name
+            panels.write_text("[Containments][1]\nplugin=org.kde.panel\n")
+            before = panels.read_bytes()
+            systemctl = home / "systemctl"
+            systemctl.write_text('#!/bin/sh\necho "$*" >> "$HOME/services"\n')
+            systemctl.chmod(0o755)
+            env = {"HOME": tmp, "PATH": tmp + os.pathsep + os.environ["PATH"], "QT_QPA_PLATFORM": "offscreen",
+                       "XDG_RUNTIME_DIR": tmp, "XDG_CONFIG_HOME": str(config), "XDG_DATA_HOME": str(self.share),
+                       "XDG_CONFIG_DIRS": str(defaults) + ":/etc/xdg", "XDG_STATE_HOME": str(home / "state")}
+
+            def session(*args):
+                result = subprocess.run(["dbus-run-session", "--", *args], env=env, text=True,
+                                        capture_output=True, check=False, timeout=30)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                return result.stdout
+
+            self.assertIn(THEME, session("plasma-apply-lookandfeel", "--list"))
+            session(self.src / "apply.sh", "--appearance")
+            self.assertEqual((defaults / "package").read_text().strip(), THEME)
+            self.assertIn("ColorScheme=MonoWitch", (defaults / "kdeglobals").read_text())
+            self.assertEqual(panels.read_bytes(), before)
+            self.assertNotIn(" stop ", (home / "services").read_text())
+            session(self.src / "revert.sh")
+            self.assertEqual((defaults / "package").read_text(), "previous")
+            self.assertFalse((defaults / "kdeglobals").exists())
+            self.assertEqual(panels.read_bytes(), before)
+
+    def test_previews(self):
+        previews = self.layout.parents[1] / "previews"
+        with Image.open(previews / "preview.png") as preview:
+            self.assertEqual(preview.size, (640, 360))
+        with Image.open(previews / "fullscreenpreview.jpg") as full:
+            self.assertEqual(full.size, (1920, 1080))
+        self.assertEqual((previews / "splash.png").read_bytes(), (ROOT / "docs/splash.png").read_bytes())
+
     def test_app_themes_need_the_app(self):
         self.assertEqual(self.default_apps, [])
 
@@ -98,7 +160,8 @@ class ThemeTests(unittest.TestCase):
     def test_uninstall(self):
         with tempfile.TemporaryDirectory() as directory:
             home = Path(directory)
-            env = dict(self.env, HOME=directory, XDG_DATA_HOME=str(home / "share"), XDG_CONFIG_HOME=str(home / "config"))
+            env = dict(self.env, HOME=directory, XDG_DATA_HOME=str(home / "share"), XDG_CONFIG_HOME=str(home / "config"),
+                       XDG_STATE_HOME=str(home / "state"))
             gen = [sys.executable, self.src / "gen.py"]
             subprocess.run([*gen, "colors", "plasma", "aurorae", "konsole", "zed", "btop", "t3code", "widgets"],
                            env=env, check=True, capture_output=True)
@@ -187,8 +250,12 @@ class ThemeTests(unittest.TestCase):
             "dbus-send": "exit 0",
             "kwriteconfig6": 'touch "$XDG_CONFIG_HOME/kwinrc"',
             "plasma-apply-lookandfeel": (
+                'mkdir -p "$XDG_CONFIG_HOME/kdedefaults"\n'
+                'echo org.monowitch.desktop > "$XDG_CONFIG_HOME/kdedefaults/package"\n'
                 f'echo "LookAndFeelPackage={THEME}" > "$XDG_CONFIG_HOME/kdeglobals"\n'
-                'printf "[Containments][1]\\nplugin=org.kde.panel\\nmwScreen=0\\n" > '
+                'case "$*" in *--resetLayout*) ;; *) exit 0 ;; esac\n'
+                'printf "[Containments][1]\\nplugin=org.kde.panel\\nlocation=3\\nmwScreen=0\\n'
+                '[Containments][2]\\nplugin=org.kde.panel\\nlocation=4\\nmwScreen=0\\n" > '
                 '"$XDG_CONFIG_HOME/plasma-org.kde.plasma.desktop-appletsrc"'
             ),
         }.items():
@@ -199,23 +266,42 @@ class ThemeTests(unittest.TestCase):
         original = self.rc.read_bytes()
         settings = self.config / "kdeglobals"
         settings.write_text("original")
+        package = self.config / "kdedefaults/package"
+        package.parent.mkdir()
+        package.write_text("original package")
         result = subprocess.run(["bash", self.src / "apply.sh"], env=env, capture_output=True, check=False)
         self.assertNotEqual(result.returncode, 0)
-        self.assertFalse(self.state.exists())
+        self.assertFalse((self.state / "monowitch/backups").exists())
         subprocess.run(["bash", self.src / "apply.sh", "--layout"], env=env, check=True)
         self.assertTrue((self.config / "kwinrc").exists())
         self.assertIn(THEME, settings.read_text())
         # A second apply must keep the pre-theme snapshot as the restore point.
         subprocess.run(["bash", self.src / "apply.sh", "--layout"], env=env, check=True, capture_output=True)
         subprocess.run(["bash", self.src / "revert.sh"], env=env, check=True)
+        self.assertEqual(package.read_text(), "original package")
         self.assertEqual(self.rc.read_bytes(), original)
         self.assertEqual(settings.read_text(), "original")
         self.assertFalse((self.config / "kwinrc").exists())
         self.assertEqual((self.state / "monowitch/backups/latest").parent.stat().st_mode & 0o077, 0)
 
+        subprocess.run(["bash", self.src / "apply.sh", "--appearance"], env=env, check=True)
+        self.assertEqual(self.rc.read_bytes(), original)
+        self.assertFalse((self.config / "kwinrc").exists())
+        self.assertIn(THEME, settings.read_text())
+        subprocess.run(["bash", self.src / "revert.sh"], env=env, check=True)
         (tools / "kwriteconfig6").write_text('#!/bin/sh\n[ "$2" != "$XDG_CONFIG_HOME/plasma-org.kde.plasma.desktop-appletsrc" ]\n')
         failed = subprocess.run(["bash", self.src / "apply.sh", "--layout"], env=env, capture_output=True, check=False)
         self.assertNotEqual(failed.returncode, 0)
+        self.assertEqual(self.rc.read_bytes(), original)
+        self.assertEqual(settings.read_text(), "original")
+        self.assertEqual(package.read_text(), "original package")
         actions = (self.home / "actions").read_text().splitlines()
         self.assertIn(" stop ", actions[-2])
         self.assertIn(" start ", actions[-1])
+        self.assertIn("Previous settings restored.", failed.stderr.decode())
+        apply = tools / "plasma-apply-lookandfeel"
+        apply.write_text(apply.read_text().replace("location=4", "location=3"))
+        failed = subprocess.run(["bash", self.src / "apply.sh", "--layout"], env=env, capture_output=True, check=False)
+        self.assertIn("Expected a top panel and dock", failed.stderr.decode())
+        self.assertEqual(self.rc.read_bytes(), original)
+        self.assertEqual(package.read_text(), "original package")

@@ -58,8 +58,8 @@ The [landscape generator](src/night.py) draws the moon, mountain ridges, pine tr
 
 Third-party Plasma themes can run code with your user permissions. [KDE asks people to be careful with them](https://discuss.kde.org/t/12714), so here is what this one runs:
 
-- `src/gen.py` writes theme files to your data directory, plus one theme file each for Zed, btop and T3 Code if you have them. It does not edit your desktop settings, use the network or need root.
-- `src/apply.sh --layout` is optional. It edits the KDE settings listed under [Restore](#restore) and restarts Plasma Shell. It saves a copy of those settings first.
+- `src/gen.py` writes theme files to your data directory, plus one theme file each for Zed, btop and T3 Code if you have them. It records installed paths and checksums in your state directory. It does not edit your desktop settings, use the network or need root.
+- The optional [appearance](#keep-your-panels) and [layout](#apply-the-full-desktop) commands save a [snapshot](#restore) before editing KDE settings. Only the layout command resets your panels.
 - Two panel widgets run local commands when you click them. The workspace switcher calls KWin with `dbus-send`. The font switch runs [switch.sh](src/plasmoids/fonts/contents/ui/switch.sh).
 - The theme sends no telemetry. The weather widgets contact providers through Plasma.
 
@@ -81,10 +81,14 @@ On Arch-based systems with Plasma already installed, install the Python dependen
 ```bash
 git clone https://github.com/gatsu000/MonoWitch.git
 cd MonoWitch
+python3 src/gen.py --dry-run
 python3 src/gen.py
+python3 src/gen.py --check
 ```
 
-This writes standard KDE packages to the per-user folders under `$XDG_DATA_HOME` (normally `~/.local/share`). Running it again replaces the installed copies, so make your changes in `src/`.
+The dry run builds a plan in a temporary directory. Running the generator without flags installs the packages under `$XDG_DATA_HOME` (normally `~/.local/share`). The final command checks package IDs, entry points and recorded checksums. Your desktop stays as it was until you select a theme.
+
+The installer validates the entire selection before publishing. It keeps unchanged files in place and rolls back earlier replacements if a later rename fails. During updates, allow room for the old and new copies. An abrupt power loss or forced process termination can still interrupt the operation.
 
 | Part | Folder | Choose it in System Settings |
 | --- | --- | --- |
@@ -99,19 +103,38 @@ This writes standard KDE packages to the per-user folders under `$XDG_DATA_HOME`
 
 You can use each part on its own. `kpackagetool6 --type Plasma/Applet --list` shows the installed widgets, and the same tool can remove them.
 
-To try the whole appearance and keep your panels, open **System Settings → Colors & Themes → Global Theme**, choose **Mono Witch**, and leave the desktop layout option unchecked. System Settings makes no backup, so note your current theme first.
+### Upgrade an existing installation
+
+Run the same three commands as above. Identical copies from older releases are registered automatically. If you see `conflict`, review the listed paths. To keep your edits, move them into the source first. To accept the generated version, limit the replacement to the affected steps. For example, to upgrade the global theme and its wallpaper, run
+
+```bash
+python3 src/gen.py --dry-run --replace laf
+python3 src/gen.py --replace laf
+```
+
+Conflicting originals are copied into a private `replaced-*` folder beside `$XDG_STATE_HOME/monowitch/install.json` (default state root `~/.local/state`). The backup mirrors the original absolute paths. Keep this record and your backups private. Installation and session changes take the same exclusive lock.
+
+### Keep your panels
+
+In **System Settings → Colors & Themes → Global Theme**, choose **Mono Witch** and leave the desktop layout option unchecked. The preview shows the example desktop with optional Pixora icons. Your wallpaper, fonts and installed extras may differ.
+
+For the same appearance with a configuration snapshot, run
+
+```bash
+./src/apply.sh --appearance
+```
+
+This invokes Plasma’s global theme tool without resetting the layout. It skips the additional font, button, lock screen and Konsole overrides. Both apply modes and restore require a running Plasma session managed by systemd, Bash, `flock` and `dbus-send`. Applying also requires Python, `kwriteconfig6` and `plasma-apply-lookandfeel`.
 
 ### Apply the full desktop
 
 > **This replaces existing panels and desktop widgets.** It also changes window buttons, the lock screen image, Konsole's default profile and, if installed, the DepartureMono fonts. Save your work first.
 
-The helper requires a running Plasma session managed by the systemd user service, Bash, `dbus-send`, KDE configuration tools and `plasma-apply-lookandfeel`.
-
 ```bash
 ./src/apply.sh --layout
 ```
 
-The helper saves a timestamped configuration snapshot before changing settings. It restarts Plasma Shell to assign the panels to their screens. It leaves your workspace shortcuts alone.
+The helper saves a timestamped configuration snapshot before changing settings. It restarts Plasma Shell to assign the panels to their screens. If the panel pairs are incomplete or a command fails during application, it attempts to restore the immediate snapshot. It leaves your workspace shortcuts alone.
 
 ### Restore
 
@@ -121,17 +144,18 @@ The helper saves a timestamped configuration snapshot before changing settings. 
 
 This restores the configuration files from before Mono Witch was applied, even if you applied it more than once. It also saves a snapshot of the current settings first. To restore an older snapshot, pass its printed directory as the only argument. Sign out and back in to reload all settings.
 
-Snapshots live under `$XDG_STATE_HOME/monowitch/backups` (normally `~/.local/state/monowitch/backups`). A snapshot covers `kdeglobals`, `kwinrc`, `konsolerc`, `kscreenlockerrc`, `plasmarc`, `plasmashellrc`, `plasma-org.kde.plasma.desktop-appletsrc`, `kcminputrc`, `ksplashrc`, `kglobalshortcutsrc` and the GTK 3 and 4 `settings.ini` files. Restoring replaces each of these files entirely, including later edits. Installed theme packages stay in place until you uninstall them. Changes made through System Settings alone do not create a script snapshot.
+Snapshots live under `$XDG_STATE_HOME/monowitch/backups` (normally `~/.local/state/monowitch/backups`). A snapshot covers `kdeglobals`, `kwinrc`, `konsolerc`, `kscreenlockerrc`, `plasmarc`, `plasmashellrc`, `plasma-org.kde.plasma.desktop-appletsrc`, `kcminputrc`, `ksplashrc`, `kglobalshortcutsrc` and the GTK 3 and 4 `settings.ini` files. It also covers the `package`, `kdeglobals`, `kwinrc`, `kcminputrc`, `ksplashrc` and `plasmarc` files in `kdedefaults/`. Older snapshots lack these defaults and leave them untouched. Restoring replaces each of these files entirely, including later edits. Installed theme packages stay in place until you uninstall them. Changes made through System Settings alone do not create a script snapshot.
 
 ### Uninstall
 
-Restore your previous desktop or choose another global theme, colors, icons and Plasma style first. The command stops if Mono Witch is still in use.
+Restore your previous desktop first. The command stops if it finds active Mono Witch settings, including remaining widgets, decoration, lock screen image or Konsole profile.
 
 ```bash
+python3 src/gen.py --dry-run --uninstall
 python3 src/gen.py --uninstall
 ```
 
-This removes every file the generator installed. Your slideshow images and the snapshots stay.
+Only registered files and package directories are removed. If a package was modified locally, removal stops before deleting anything. Your slideshow collection, unregistered videos and backups stay. For older installations without a record, follow [Upgrade](#upgrade-an-existing-installation) first.
 
 ## Customize
 
@@ -159,7 +183,9 @@ python3 src/gen.py colors konsole    # rebuild only selected components
 python3 -m unittest discover -s tests -v
 ```
 
-Tests require Python, Pillow, Bash, Git and Node.js. They generate packages in a temporary home, check two-screen layouts at five sizes and exercise backup, restore and uninstall with simulated session commands. The QML tests also run when `qmltestrunner` is installed.
+Tests require Python, Pillow, Bash, flock, Git and Node.js. Keep `docs/desktop.png` and `docs/splash.png` in the checkout for the System Settings previews. The tests generate packages in a temporary home, check two-screen layouts at five sizes and exercise backup, restore and uninstall with simulated session commands. The QML tests also run when `qmltestrunner` is installed. With Plasma 6 tools available, the suite checks all twelve KPackages with `kpackagetool6` and applies the appearance on a private D-Bus session using an offscreen Qt platform and a stand-in for systemctl.
+
+KDE references include [Plasma 6 theme packaging](https://develop.kde.org/docs/plasma/theme/theme-porting-to-plasma6/), [Plasma style metadata](https://develop.kde.org/docs/plasma/theme/theme-details/), [widget setup](https://develop.kde.org/docs/plasma/widget/setup/) and the [desktop scripting API](https://develop.kde.org/docs/plasma/scripting/api/). The scripting API lists panel screen assignment as read-only. The layout records the intended output so the helper can set `lastScreen` while the shell is stopped.
 
 Shared card parts live in [common](src/plasmoids/common): colors and sizes in [mw.js](src/plasmoids/common/mw.js), the glass surface in [Card.qml](src/plasmoids/common/Card.qml). The Zed, btop and T3 Code themes are plain files in [src/apps](src/apps). [layout.js](src/layout.js) controls placement. Raise `VERSION` in [gen.py](src/gen.py) and the version in each metadata file when you change an SVG, because Plasma uses it to refresh its cache. The blur uses a half-resolution still capture. Position polling stops for hidden media cards, paused players and live streams.
 

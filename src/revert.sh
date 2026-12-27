@@ -12,20 +12,12 @@ else
     [[ -s $backups/latest ]] || fail "No Mono Witch snapshot found."
     read -r saved < "$backups/latest"
 fi
-[[ $(dirname -- "$saved") == "$backups" && ! -L $saved && -f $saved/complete ]] || fail "Invalid snapshot."
-for file in "${files[@]}"; do
-    [[ -f $saved/$file && ! -L $saved/$file ]] || grep -Fxq "$file" "$saved/absent" || fail "Incomplete snapshot: $file"
-done
+validate_snapshot "$saved"
+trap finish_session EXIT
 stop_shell
 snapshot
-for file in "${files[@]}"; do
-    if [[ -f $saved/$file ]]; then
-        mkdir -p "$config/$(dirname "$file")"
-        cp -p -- "$saved/$file" "$config/$file"
-    else
-        rm -f -- "$config/$file"
-    fi
-done
+rollback=$snapshot_dir
+restore_files_from "$saved" "${restore_files[@]}"
 start_shell
-reload_kwin
+rollback=
 echo "Restored $saved. Sign out and back in to reload all settings."

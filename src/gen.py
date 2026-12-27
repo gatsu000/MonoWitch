@@ -7,7 +7,6 @@ Without arguments every step runs. Zed, btop and T3 Code themes are skipped
 when the app has no configuration directory; name the step to write one anyway.
 """
 import argparse
-import filecmp
 import gzip
 import json
 import os
@@ -15,15 +14,23 @@ import platform
 import re
 import shutil
 import subprocess
+from functools import partial
 from pathlib import Path
+
+import installer
 
 HERE = Path(__file__).resolve().parent
 HOME = Path.home()
 SHARE = Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local/share")
+STATE = Path(os.environ.get("XDG_STATE_HOME") or HOME / ".local/state")
+RECEIPT = STATE / "monowitch/install.json"
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config")
 DATA_DIRS = [SHARE, *map(Path, (os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":"))]
 SRC = HERE.parent / "sources"            # optional artwork: pixora, wall.png, live-wallpapers
 THEME = "org.monowitch.desktop"
+WALL = SHARE / "wallpapers/MonoWitch"
+LIVE = SHARE / "wallpapers/MonoWitch-Live"
+LAF = SHARE / "plasma/look-and-feel" / THEME
 VERSION = "1.1"  # Plasma refreshes its SVG cache when the style version changes
 WEBSITE = "https://github.com/gatsu000/MonoWitch"
 ZED = CONFIG / "zed/themes/MonoWitch.json"
@@ -132,9 +139,7 @@ def solid_frame(path, edge, margins, center=BG, center_op=1.0, mask=True):
 
 
 # ---------------------------------------------------------------- plasma style
-def build_desktoptheme():
-    root = SHARE / "plasma/desktoptheme/MonoWitch"
-    shutil.rmtree(root, ignore_errors=True)
+def build_desktoptheme(root):
     write_metadata(root, "Plasma/Theme", "MonoWitch", "Monochrome, square, 1px-bordered Plasma style",
                    **{"X-Plasma-API": "5.0"})
     write(root / "plasmarc", "[ContrastEffect]\nenabled=false\n[BlurBehindEffect]\nenabled=false\n"
@@ -208,9 +213,7 @@ GLYPH = {
 }
 
 
-def build_aurorae():
-    root = SHARE / "aurorae/themes/MonoWitch"
-    shutil.rmtree(root, ignore_errors=True)
+def build_aurorae(root):
     s = Sheet()
     s.frame("decoration-", edge=LINE_HI, inner=12)
     s.frame("decoration-inactive-", edge=LINE_LO, inner=12)
@@ -330,18 +333,13 @@ def harmonize_icons(main: Path):
         p.write_text(mono_action(text))
 
 
-def build_icons():
-    """Colored Pixora pixel icons; missing icons fall back to colored Tela-circle-dark."""
-    icons = SHARE / "icons"
-    # main layer: Pixora pixel icons
-    main = icons / "MonoWitch"
+def build_icons(main):
     top = SRC / "pixora/pixora"
     if top.is_dir():
         idx = (SRC / "pixora/pixora-dark/index.theme").read_text()
         # 16/ (PNG) is not in index.theme Directories, so icon lookup never reaches
         # it: skip the dead weight. scalable/distributor-logo is not listed either,
         # but apps/cachy-hello.svg links into it, so it stays.
-        shutil.rmtree(main, ignore_errors=True)
         shutil.copytree(top, main, symlinks=True,
                         ignore=lambda d, names: {"16"} if Path(d) == top else set())
         harmonize_icons(main)
@@ -359,7 +357,6 @@ Context=Applications
 MinSize=8
 MaxSize=512
 """
-        shutil.rmtree(main, ignore_errors=True)
         (main / "scalable/apps").mkdir(parents=True)
     idx = re.sub(r"^Name=.*$", "Name=Mono Witch", idx, count=1, flags=re.MULTILINE)
     idx = re.sub(r"^Inherits=.*$", "Inherits=Tela-circle-dark,breeze-dark,hicolor", idx, count=1, flags=re.MULTILINE)
@@ -378,25 +375,23 @@ MaxSize=512
 
 
 # ---------------------------------------------------------------- wallpaper
-def install_live_wallpaper():
-    """Copy sources/live-wallpapers and return the VideoUrls setting of Smart Video
-    Wallpaper Reborn, or "" when the plugin or the videos are missing."""
-    if not installed("plasma/wallpapers/luisbocanegra.smart.video.wallpaper.reborn"):
-        return ""
-    dst = SHARE / "wallpapers/MonoWitch-Live"
+def live_sources():
+    if installed("plasma/wallpapers/luisbocanegra.smart.video.wallpaper.reborn"):
+        return sorted((SRC / "live-wallpapers").glob("*.mp4"))
+    return []
+
+
+def video_urls():
     videos = []
-    for src in sorted((SRC / "live-wallpapers").glob("*.mp4")):
-        dst.mkdir(parents=True, exist_ok=True)
-        target = dst / src.name
-        if not target.exists() or not filecmp.cmp(src, target):  # size and mtime first
-            shutil.copy2(src, target)
+    for src in live_sources():
+        target = LIVE / src.name
         videos.append({"filename": target.as_uri(), "enabled": True,
                        "duration": 0, "customDuration": 0, "playbackRate": 0,
                        "alternativePlaybackRate": 0, "loop": False, "dayNightPhase": 0})
     return json.dumps(videos) if videos else ""
 
 
-def build_wallpaper():
+def build_wallpaper(root):
     from PIL import Image, ImageOps
 
     from night import landscape
@@ -408,15 +403,12 @@ def build_wallpaper():
         im = ImageOps.fit(im, (3840, 2160), method=Image.Resampling.LANCZOS)
     else:
         im = landscape()
-    root = SHARE / "wallpapers/MonoWitch"
-    shutil.rmtree(root, ignore_errors=True)
     img_dir = root / "contents/images"
     img_dir.mkdir(parents=True)
     im.save(img_dir / "3840x2160.png")
     im.resize((1920, 1080), Image.Resampling.LANCZOS).save(img_dir / "1920x1080.png")
     im.resize((480, 270), Image.Resampling.LANCZOS).save(root / "contents/screenshot.png")
     write_metadata(root, "Wallpaper/Images", "MonoWitch")
-    return img_dir / "3840x2160.png"
 
 
 # ---------------------------------------------------------------- static themes
@@ -425,45 +417,24 @@ def install(src: Path, dst: Path):
     shutil.copyfile(src, dst)
 
 
-def install_colors():
-    install(HERE / "MonoWitch.colors", SHARE / "color-schemes/MonoWitch.colors")
-
-
-def install_konsole():
-    for src in (HERE / "konsole").iterdir():
-        install(src, SHARE / "konsole" / src.name)
-
-
-def install_zed():
-    install(HERE / "apps/zed.json", ZED)
-
-
-def install_btop():
-    install(HERE / "apps/btop.theme", BTOP)
-
-
-def install_t3code():
+def install_t3code(dst):
     # T3 Code reads one JSON file. The stylesheet stays separate here so it can be edited as CSS.
     theme = json.loads((HERE / "apps/t3code.json").read_text())
     theme["css"] = (HERE / "apps/t3code.css").read_text().rstrip("\n")
-    write(T3CODE, json.dumps(theme, indent=2) + "\n")
+    write(dst, json.dumps(theme, indent=2) + "\n")
 
 
 # ---------------------------------------------------------------- desktop cards
 WIDGETS = ("calendar", "clock", "weather", "media", "cover", "resources", "workspaces", "fonts")
 
 
-def build_widgets():
-    """Mono Witch glass cards: each package gets the shared Card.qml and mw.js."""
+def build_widget(name, dst):
     src = HERE / "plasmoids"
-    for name in WIDGETS:
-        dst = SHARE / f"plasma/plasmoids/{THEME}.{name}"
-        shutil.rmtree(dst, ignore_errors=True)
-        shutil.copytree(src / name, dst)
-        if name in ("media", "cover"):
-            shutil.copy(HERE / "hat.svg", dst / "contents/ui/hat.svg")
-        for f in (src / "common").iterdir():
-            shutil.copy(f, dst / "contents/ui" / f.name)
+    shutil.copytree(src / name, dst)
+    if name in ("media", "cover"):
+        shutil.copy(HERE / "hat.svg", dst / "contents/ui/hat.svg")
+    for f in (src / "common").iterdir():
+        shutil.copy(f, dst / "contents/ui" / f.name)
 
 
 # ---------------------------------------------------------------- global theme
@@ -490,9 +461,7 @@ def weather_station():
     return {}
 
 
-def build_lookandfeel(wall: Path):
-    root = SHARE / "plasma/look-and-feel" / THEME
-    shutil.rmtree(root, ignore_errors=True)
+def build_lookandfeel(root):
     c = root / "contents"
     write_metadata(root, "Plasma/LookAndFeel", THEME,
                    "Monochrome pixel desktop with a top bar, a floating dock and glass cards",
@@ -526,9 +495,9 @@ Image=MonoWitch
     layout = (HERE / "layout.js").read_text()
     slides = SHARE / "wallpapers/MonoWitch-Collection"
     options = {
-        "wallpaper": wall.as_uri(),
+        "wallpaper": (WALL / "contents/images/3840x2160.png").as_uri(),
         "slides": str(slides) + "/" if slides.is_dir() and any(slides.iterdir()) else "",
-        "live": install_live_wallpaper(),
+        "live": video_urls(),
         "weather": {k: station.get(k, "") for k in WEATHER_KEYS},
         "music": installed("plasma/plasmoids/plasmusic-toolbar"),
         "visualizer": bool(shutil.which("cava")) and installed("plasma/plasmoids/luisbocanegra.audio.visualizer"),
@@ -548,61 +517,156 @@ Image=MonoWitch
     shutil.copy(HERE / "hat.svg", c / "splash/images/hat.svg")
     (c / "previews").mkdir(parents=True)
     from PIL import Image
-    with Image.open(wall.parent / "1920x1080.png") as im:
+    docs = HERE.parent / "docs"
+    # Show the desktop, including its panels and decoration, in System Settings.
+    with Image.open(docs / "desktop.png") as im:
         im.resize((640, 360), Image.Resampling.LANCZOS).save(c / "previews/preview.png")
-        im.save(c / "previews/fullscreenpreview.jpg", quality=88)
+        im.convert("RGB").save(c / "previews/fullscreenpreview.jpg", quality=92)
+    install(docs / "splash.png", c / "previews/splash.png")
 
 
-# ---------------------------------------------------------------- uninstall
-def uninstall():
-    """Remove what the steps above install. Artwork you added yourself stays."""
-    active = {f"LookAndFeelPackage={THEME}", "ColorScheme=MonoWitch", "Theme=MonoWitch", "name=MonoWitch"}
-    if any(active & set((CONFIG / name).read_text(errors="ignore").splitlines())
-           for name in ("kdeglobals", "plasmarc") if (CONFIG / name).is_file()):
-        raise SystemExit("Mono Witch is active. Run src/revert.sh or choose another global theme first.")
-    paths = [SHARE / "plasma/desktoptheme/MonoWitch", SHARE / "aurorae/themes/MonoWitch",
-             SHARE / "icons/MonoWitch", SHARE / "wallpapers/MonoWitch", SHARE / "wallpapers/MonoWitch-Live",
-             SHARE / "color-schemes/MonoWitch.colors", SHARE / "plasma/look-and-feel" / THEME,
-             *(SHARE / "konsole" / f.name for f in (HERE / "konsole").iterdir()),
-             *(SHARE / f"plasma/plasmoids/{THEME}.{name}" for name in WIDGETS), ZED, BTOP, T3CODE]
-    for path in paths:
-        if path.is_dir() and not path.is_symlink():
-            shutil.rmtree(path)
-        elif path.exists() or path.is_symlink():
-            path.unlink()
-        else:
-            continue
-        print(f"removed {path}")
-
-
-STEPS = {"colors": install_colors, "plasma": build_desktoptheme, "aurorae": build_aurorae,
-         "icons": build_icons, "konsole": install_konsole, "zed": install_zed, "btop": install_btop,
-         "t3code": install_t3code, "widgets": build_widgets,
-         "laf": lambda: build_lookandfeel(build_wallpaper())}
-# app themes: only by default when the app's configuration directory exists
+# ---------------------------------------------------------------- package inventory
 APPS = {"zed": ZED.parents[1], "btop": BTOP.parents[1], "t3code": T3CODE.parents[1]}
+STEPS = {
+    "colors": {SHARE / "color-schemes/MonoWitch.colors": partial(install, HERE / "MonoWitch.colors")},
+    "plasma": {SHARE / "plasma/desktoptheme/MonoWitch": build_desktoptheme},
+    "aurorae": {SHARE / "aurorae/themes/MonoWitch": build_aurorae},
+    "icons": {SHARE / "icons/MonoWitch": build_icons},
+    "konsole": {SHARE / "konsole" / name: partial(install, HERE / "konsole" / name)
+                for name in ("MonoWitch.colorscheme", "MonoWitch.profile")},
+    "zed": {ZED: partial(install, HERE / "apps/zed.json")},
+    "btop": {BTOP: partial(install, HERE / "apps/btop.theme")},
+    "t3code": {T3CODE: install_t3code},
+    "widgets": {SHARE / f"plasma/plasmoids/{THEME}.{name}": partial(build_widget, name) for name in WIDGETS},
+    "laf": {WALL: build_wallpaper, LAF: build_lookandfeel},
+}
+
+# Index by exact destination. App theme files can also live in a directory named themes.
+PACKAGE_TYPES = {
+    SHARE / "plasma/desktoptheme/MonoWitch": (
+        "Plasma/Theme", ("plasmarc", "colors", "widgets/panel-background.svgz")),
+    SHARE / "aurorae/themes/MonoWitch": ("KWin/Aurorae", ("MonoWitchrc", "decoration.svg")),
+    WALL: ("Wallpaper/Images", ("contents/images/3840x2160.png", "contents/images/1920x1080.png")),
+    LAF: ("Plasma/LookAndFeel", ("contents/defaults", "contents/splash/Splash.qml",
+                                "contents/layouts/org.kde.plasma.desktop-layout.js",
+                                "contents/previews/preview.png", "contents/previews/fullscreenpreview.jpg")),
+    **{path: ("Plasma/Applet", ("contents/ui/main.qml",)) for path in STEPS["widgets"]},
+}
+
+
+def validate(target: Path, path: Path):
+    if not path.exists():
+        raise ValueError(f"Missing: {target}")
+    if target in STEPS["icons"]:
+        files = ("index.theme", "scalable/apps/monowitch-start.svg")
+    elif target in PACKAGE_TYPES:
+        structure, files = PACKAGE_TYPES[target]
+        metadata = json.loads((path / "metadata.json").read_text())
+        if (not isinstance(metadata, dict) or metadata.get("KPackageStructure") != structure
+                or not isinstance(metadata.get("KPlugin"), dict) or metadata["KPlugin"].get("Id") != target.name
+                or (structure == "Plasma/Applet" and metadata.get("X-Plasma-API-Minimum-Version") != "6.0")):
+            raise ValueError(f"Invalid {structure} metadata: {target}")
+        if any(p.is_symlink() for p in path.rglob("*")):
+            raise ValueError(f"Symlink in KPackage: {target}")
+    else:
+        files = ("",)
+    for name in files:
+        if not (path / name).is_file() or not (path / name).stat().st_size:
+            raise ValueError(f"Missing or empty: {target / name}")
+
+
+def safe_target(path: Path):
+    # Allow the XDG root itself to be relocated, but never follow links below it.
+    root = next(base for base in (SHARE, CONFIG, STATE, HOME) if path.is_relative_to(base))
+    for item in (path, *path.parents):
+        if item == root:
+            break
+        if item.is_symlink():
+            raise ValueError(f"Refusing symlink: {item}")
+
+
+def active_theme():
+    keys = {f"LookAndFeelPackage={THEME}", "ColorScheme=MonoWitch", "Theme=MonoWitch",
+            "name=MonoWitch", f"Theme={THEME}", "theme=__aurorae__svg__MonoWitch",
+            "DefaultProfile=MonoWitch.profile", THEME}
+    for base in (CONFIG, CONFIG / "kdedefaults"):
+        for name in ("kdeglobals", "plasmarc", "kwinrc", "ksplashrc", "konsolerc", "package",
+                     "kscreenlockerrc", "plasma-org.kde.plasma.desktop-appletsrc"):
+            path = base / name
+            if path.is_file():
+                for line in path.read_text(errors="replace").splitlines():
+                    if (line in keys or line.startswith(f"plugin={THEME}.")
+                            or line.startswith("Image=") and "/wallpapers/MonoWitch/" in line
+                            or line.startswith("VideoUrls=") and "/wallpapers/MonoWitch-Live/" in line):
+                        return path
+    return None
+
+
+def run(args):
+    safe_target(RECEIPT)
+    if args.uninstall:
+        if path := active_theme():
+            raise ValueError(f"Mono Witch is active in {path}. Restore your desktop before uninstalling.")
+        known = {target for group in STEPS.values() for target in group}
+
+        def allowed(path):
+            if path not in known and not (path.parent == LIVE and path.suffix == ".mp4"):
+                return False
+            safe_target(path)
+            return True
+
+        return installer.uninstall(RECEIPT, allowed, args.dry_run)
+
+    record = installer.load_receipt(RECEIPT)
+    selected = args.steps
+    if not selected:
+        selected = [key for key in STEPS if key not in APPS]
+        for key, directory in APPS.items():
+            registered = any(path in record for path in STEPS[key])
+            include = registered if args.check else directory.is_dir()
+            if include:
+                selected.append(key)
+    builders = {path: build for key in selected for path, build in STEPS[key].items()}
+    if "laf" in selected:
+        if args.check:
+            builders.update({p: None for p in record if p.parent == LIVE and p.suffix == ".mp4"})
+        else:
+            builders.update({LIVE / src.name: src for src in live_sources()})
+    for path in builders:
+        safe_target(path)
+    if args.check:
+        for target in builders:
+            validate(target, target)
+            if target in record and installer.fingerprint(target) != record[target]:
+                raise ValueError(f"Modified since installation: {target}")
+            print(f"ok: {target}")
+        return
+    installer.install(builders, RECEIPT, record, validate, dry_run=args.dry_run, replace=args.replace)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("steps", nargs="*", metavar="STEP", help=", ".join(STEPS))
-    parser.add_argument("--uninstall", action="store_true", help="remove every installed Mono Witch file")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--uninstall", action="store_true", help="remove only recorded, unmodified files")
+    mode.add_argument("--check", action="store_true", help="verify installed components without writing")
+    mode.add_argument("--replace", action="store_true", help="back up and replace conflicting local packages")
+    parser.add_argument("--dry-run", action="store_true", help="show planned changes without installing or removing")
     args = parser.parse_args()
     for step in args.steps:
         if step not in STEPS:
             parser.error(f"unknown step: {step}")
-    if not SHARE.is_absolute() or not CONFIG.is_absolute():
-        parser.error("XDG paths must be absolute")
-    if args.uninstall:
-        if args.steps:
-            parser.error("--uninstall takes no steps")
-        return uninstall()
-    for step in dict.fromkeys(args.steps or STEPS):
-        if not args.steps and step in APPS and not APPS[step].is_dir():
-            print(f"{step} skipped (not installed)")
-            continue
-        STEPS[step]()
-        print(f"{step} ok")
+    if args.uninstall and args.steps:
+        parser.error("--uninstall takes no steps")
+    if args.check and args.dry_run:
+        parser.error("--check does not need --dry-run")
+    if not all(p.is_absolute() and ".." not in p.parts for p in (HOME, SHARE, CONFIG, STATE)):
+        parser.error("XDG paths must be absolute without .. components")
+    try:
+        with installer.exclusive(HOME):
+            run(args)
+    except (OSError, ValueError, ImportError) as error:
+        parser.exit(1, f"Mono Witch: {error}\n")
 
 
 if __name__ == "__main__":
